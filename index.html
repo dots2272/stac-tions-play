@@ -470,7 +470,7 @@ const LEVELS = [
 ];
 const ROUNDS_PER_LEVEL = 3;
 const H_PARTS = 20;               // board height, in blocks (every part is one block tall)
-const DROP_SPEED = 22;   // parts per second as a stack falls: quick, but slow enough to watch
+const DROP_SPEED = 15;   // parts per second as a stack falls: quick, but slow enough to watch
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
@@ -1013,13 +1013,13 @@ addEventListener('resize', layout);
 
 function rr(c, x, y, w, h, r) { c.beginPath(); c.roundRect ? c.roundRect(x, y, w, h, r) : c.rect(x, y, w, h); }
 
-// one upright stack: a whole split into k.d equal layers, each its own color, with an X on the top k.n layers (the numerator)
+// one upright stack: a whole split into k.d equal layers, each its own color (or all o.color), with an X on the top k.n layers (the numerator)
 function drawStack(c, k, x, yt, w, h, o = {}) {
   const lh = h / k.d, yb = yt + h, rad = Math.min(6, lh * 0.45);
   c.save();
   rr(c, x, yt, w, h, rad);
   c.save(); c.clip();
-  for (let j = 0; j < k.d; j++) { c.fillStyle = PART[j % PART.length]; c.fillRect(x, yb - (j + 1) * lh - 0.5, w, lh + 1); }
+  for (let j = 0; j < k.d; j++) { c.fillStyle = o.color || PART[j % PART.length]; c.fillRect(x, yb - (j + 1) * lh - 0.5, w, lh + 1); }
   c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(x, yt, Math.min(5, w * 0.08), h);
   c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(x + w - 4, yt, 4, h);
   c.fillStyle = 'rgba(14,18,28,0.85)';
@@ -1100,6 +1100,8 @@ function drawMini() {
 }
 
 const COLC = ['#5EE0F0', '#FF8AD8'];   // left and right column colors on the board
+// in the Stack stage every block in a column is the column's color (the same colors light up on the chart)
+const plainColor = i => G && G.kinds && plainRound() ? COLC[i] : null;
 function drawCount(x, y, n, color, r = 11) {
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
@@ -1210,7 +1212,7 @@ function draw() {
     const k = G.kinds[i];
     for (let j = 0; j < G.cols[i].count; j++) {
       const yt = ch - (j + 1) * k.d * partH + 1, h = k.d * partH - 2;
-      drawStack(ctx, k, colX(i) + pad, yt, pw, h, { flash: fl && !reduceMotion ? Math.sin(Math.PI * fk) * 0.45 : 0 });
+      drawStack(ctx, k, colX(i) + pad, yt, pw, h, { flash: fl && !reduceMotion ? Math.sin(Math.PI * fk) * 0.45 : 0, color: plainColor(i) });
       if (S.labels) drawMarginLabel(i, k, yt, h, false);
       // once the cap is on, count every piece up the column: each piece flashes as it is counted, and its number
       // goes beside the stack on the outer side of the column; the last one (the height) is bigger
@@ -1275,7 +1277,7 @@ function draw() {
     const k = G.kinds[a.col];
     const yt = ch - (a.y + k.d) * partH + 1, h = k.d * partH - 2;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
-    drawStack(ctx, k, colX(a.col) + pad, yt, pw, h, { stroke: 'rgba(255,255,255,0.95)' });
+    drawStack(ctx, k, colX(a.col) + pad, yt, pw, h, { stroke: 'rgba(255,255,255,0.95)', color: plainColor(a.col) });
     ctx.restore();
     if (S.labels) drawMarginLabel(a.col, k, yt, h, true);
   }
