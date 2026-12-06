@@ -309,6 +309,10 @@ body.tutoring .next-board { display: none; }
 .charts-row:not(:empty) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 760px; }
 .charts-row .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; max-width: none; }
 .chart .label { display: flex; align-items: center; gap: 6px; }
+.chart { position: relative; }
+/* dividing lines: one between the Stack numbers and the chart, one between the Pack numbers and the chart */
+.cline-v, .cline-h { position: absolute; background: var(--ink); border-radius: 2px; pointer-events: none; z-index: 1; }
+.cline-v { width: 3px; } .cline-h { height: 3px; }
 .cdot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .cdot.c0 { background: #5EE0F0; } .cdot.c1 { background: #FF8AD8; }
 .chart table { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed;
@@ -370,7 +374,7 @@ body.tutoring .next-board { display: none; }
   <aside class="side-l">
     <div class="chart" id="chartL" aria-label="Multiplication chart for the left stack">
       <div class="label"><span class="cdot c0"></span>Left stack</div>
-      <table></table>
+      <table></table><div class="cline-v"></div><div class="cline-h"></div>
     </div>
   </aside>
   <section class="stage">
@@ -400,7 +404,7 @@ body.tutoring .next-board { display: none; }
   <div class="side-r">
   <div class="chart" id="chartR" aria-label="Multiplication chart for the right stack">
     <div class="label"><span class="cdot c1"></span>Right stack</div>
-    <table></table>
+    <table></table><div class="cline-v"></div><div class="cline-h"></div>
   </div>
   </div>
 </main>
@@ -1087,6 +1091,19 @@ for (const id of CHARTS) $(id + ' table').innerHTML = '<colgroup><col class="axi
   + '<tr><th class="corner">×</th>' + Array.from({ length: 5 }, (_, c) => `<th class="ctop" data-c="${c + 1}"><span>${c + 1}</span></th>`).join('') + '</tr>'
   + Array.from({ length: 5 }, (_, r) => `<tr><th class="cleft" data-r="${r + 1}"><span>${r + 1}</span></th>`
     + Array.from({ length: 5 }, (_, c) => `<td data-r="${r + 1}" data-c="${c + 1}"><span>${(r + 1) * (c + 1)}</span></td>`).join('') + '</tr>').join('');
+// put each chart's dividing lines in the gaps beside the Stack numbers and under the Pack numbers
+function placeChartLines() {
+  for (const id of CHARTS) {
+    const c = $(id), box = c.getBoundingClientRect();
+    if (!box.width) continue;
+    const left = c.querySelector('.cleft').getBoundingClientRect(), top = c.querySelector('.ctop').getBoundingClientRect();
+    const corner = c.querySelector('.corner').getBoundingClientRect(), cell = c.querySelector('td').getBoundingClientRect();
+    const last = c.querySelector('tr:last-child td:last-child').getBoundingClientRect();
+    const x = (left.right + cell.left) / 2 - box.left, y = (top.bottom + cell.top) / 2 - box.top;
+    Object.assign(c.querySelector('.cline-v').style, { left: (x - 1.5) + 'px', top: (top.top - box.top) + 'px', height: (last.bottom - top.top) + 'px' });
+    Object.assign(c.querySelector('.cline-h').style, { top: (y - 1.5) + 'px', left: (corner.left - box.left) + 'px', width: (last.right - corner.left) + 'px' });
+  }
+}
 function updateChart() {
   const lit = (G && G.chart) || {};
   CHARTS.forEach((id, i) => {
@@ -1145,6 +1162,7 @@ function layout() {
   // line the side charts' bottoms up with the bottom of the board
   const below = narrow ? 0 : Math.max(0, $('.stage').getBoundingClientRect().bottom - $('.boardwrap').getBoundingClientRect().bottom);
   $('.side-l').style.paddingBottom = $('.side-r').style.paddingBottom = below + 'px';
+  placeChartLines();
   placeCombine();
 }
 addEventListener('resize', layout);
