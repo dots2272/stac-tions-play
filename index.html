@@ -217,7 +217,10 @@ button { font: inherit; color: inherit; }
 .card p { margin: 0; color: var(--muted); }
 .rules { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .card.welcome { background: #FFFFFF; border-color: #FFFFFF; max-width: 420px; padding: 36px 28px; justify-items: center; }
-.welcome-btn { font-size: 24px; padding: 18px 26px; line-height: 1.2; text-wrap: balance; }
+.card.welcome h2 { text-align: center; font-size: 34px; }
+.nowrap { white-space: nowrap; }
+.welcome-btns { display: grid; gap: 12px; width: 100%; max-width: 340px; }
+.welcome-btn { font-size: 22px; padding: 16px 22px; line-height: 1.2; text-wrap: balance; }
 #startPanel .page { display: grid; gap: 16px; }
 .page-btns { display: grid; gap: 10px; justify-items: stretch; max-width: 360px; width: 100%; }
 .page-btns button { width: 100%; }
@@ -402,8 +405,12 @@ button { font: inherit; color: inherit; }
 </main>
 
 <div class="modal" id="modal">
-  <div class="card welcome" id="welcomePanel" role="dialog" aria-label="Welcome" hidden>
-    <button type="button" class="primary welcome-btn" id="welcomeBtn">Ready to Add and Subtract Fractions with Unlike Denominators? 😊</button>
+  <div class="card welcome" id="welcomePanel" role="dialog" aria-labelledby="welcomeTitle" hidden>
+    <h2 id="welcomeTitle">Welcome to Stac-Tions!</h2>
+    <div class="welcome-btns">
+      <button type="button" class="primary welcome-btn" id="startBtn">Start Stacking</button>
+      <button type="button" class="tutorial-btn welcome-btn" id="demoBtn">Watch <span class="nowrap">How-To-Play</span> Demo</button>
+    </div>
   </div>
   <div class="card work roundbox" id="roundBox" role="dialog" aria-labelledby="roundTitle" hidden>
     <div class="work-grid">
@@ -799,6 +806,16 @@ function update(dt) {
     if (reduceMotion) { G.active.y = 0; land(); }
     return;
   }
+  // the demo taps for the player: step 1 just looks, then a tap on the shorter column every few seconds
+  if (G.tut && G.tut.auto && !G.active) {
+    G.tut.wait -= dt;
+    if (G.tut.wait <= 0) {
+      G.tut.wait = DEMO_WAIT;
+      if (G.tut.step === 1) tutStep(2);
+      else { const c = colH(0) < colH(1) ? 0 : 1; G.tap = { col: c, t: 0.6 }; spawnAt(c); }
+    }
+  }
+  if (G.tap) { G.tap.t -= dt; if (G.tap.t <= 0) G.tap = null; }
   if (!G.active) return;   // nothing falls until the player presses the shorter column
   const a = G.active;
   a.y -= DROP_SPEED * dt;
@@ -812,7 +829,7 @@ const playing = () => G && !G.paused && !G.done && !G.demo && !G.intro && !(G.tu
 const wrongCol = i => colH(i) > colH(1 - i);
 // pressing a column: the shorter one gets a stack straight away; the taller one gets a reminder
 function pressCol(t) {
-  if (!playing() || G.active) return;
+  if (!playing() || G.active || (G.tut && G.tut.auto)) return;
   if (wrongCol(t)) return reject(t);
   spawnAt(t);
 }
@@ -859,7 +876,7 @@ function showPanel(which) {
   $('#startPanel').hidden = which !== 'start';
   $('#pausePanel').hidden = which !== 'pause';
   $('#roundBox').hidden = which !== 'round';
-  const focusEl = { welcome: '#welcomeBtn', pause: '#resumeBtn' }[which];
+  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn' }[which];
   if (focusEl) setTimeout(() => $(focusEl).focus(), 0);
 }
 // the problems now live in the pop-up, so there is nothing to position on the board
@@ -902,8 +919,9 @@ function showStartPage(n) {
   $('#startPanel').scrollTop = 0; $('#modal').scrollTop = 0;
 }
 const toHowTo = () => { showPanel('start'); showStartPage(2); };
-// the very first screen: one button that leads to How To Play
-$('#welcomeBtn').addEventListener('click', toHowTo);
+// the very first screen: start a game, or watch the demo play a board by itself
+$('#startBtn').addEventListener('click', start);
+$('#demoBtn').addEventListener('click', () => startTutorial(true));
 $('#settingsBtn').addEventListener('click', toHowTo);
 $('#returnBtn').addEventListener('click', start);
 function start() { newGame(); resumeView(); }
@@ -921,28 +939,35 @@ function showCoach(on) {
   layout();
 }
 function tutHelp(html, bad) { const h = $('#coachHelp'); h.innerHTML = html; h.className = 'coach-help' + (bad ? ' bad' : ''); }
+// the How-To-Play demo: the same steps, played by the game itself while the player watches
+const DEMO_HELP = [null, 'Which one is shorter?', 'Watch: a tap on the glowing SHORTER column drops a pack.',
+  'Now the other side is shorter, so it gets the next pack.', 'Always the SHORTER one, until they match.', 'Now it is your turn!'];
+const DEMO_WAIT = 2.2;   // seconds between the demo's taps
 function tutStep(n) {
   G.tut.step = n;
-  const st = TUT[n], done = n === 5;
-  $('#coachStep').textContent = done ? 'Tutorial complete' : `Step ${n} of 4`;
-  $('#coachText').innerHTML = st.text; tutHelp(st.help);
-  $('#coachNext').hidden = n !== 1 && !done;
-  $('#coachNext').textContent = done ? 'Start Playing!' : 'Next';
-  $('#coachAgain').hidden = !done; $('#coachExit').hidden = done;
+  const st = TUT[n], done = n === 5, auto = G.tut.auto;
+  $('#coachStep').textContent = done ? (auto ? 'Demo complete' : 'Tutorial complete') : `${auto ? 'Demo · ' : ''}Step ${n} of 4`;
+  $('#coachText').innerHTML = auto && done ? 'There! Both stacks are the <b>SAME</b> height.' : st.text; tutHelp(auto ? DEMO_HELP[n] : st.help);
+  $('#coachNext').hidden = auto ? !done : n !== 1 && !done;
+  $('#coachNext').textContent = done ? (auto ? 'Start Stacking' : 'Start Playing!') : 'Next';
+  $('#coachAgain').hidden = !done; $('#coachAgain').textContent = auto ? 'Watch Again' : 'Do It Again';
+  $('#coachExit').hidden = done; $('#coachExit').textContent = auto ? 'Skip Demo' : 'Exit Tutorial';
+  G.tut.wait = DEMO_WAIT;
   layout();   // the coach card changes height from step to step
   if (n === 1 || done) setTimeout(() => $('#coachNext').focus({ preventScroll: true }), 0);
 }
-function startTutorial() {
+function startTutorial(auto) {
   newGame();
   G.kinds = [{ n: 0, d: 2 }, { n: 0, d: 3 }];
   newRound(true);
-  G.tut = { step: 1 };
+  G.tut = { step: 1, auto: auto === true, wait: DEMO_WAIT };
   resumeView(); showCoach(true); tutStep(1); updateHUD();
 }
-function endTutorial() { demoGame(); toHowTo(); }
-$('#tutorialBtn').addEventListener('click', startTutorial);
+// leaving the demo goes back to the welcome screen; leaving the tutorial, to How To Play
+function endTutorial() { const auto = G.tut && G.tut.auto; demoGame(); if (auto) showPanel('welcome'); else toHowTo(); }
+$('#tutorialBtn').addEventListener('click', () => startTutorial(false));
 $('#coachNext').addEventListener('click', () => { if (G.tut.step === 1) tutStep(2); else start(); });
-$('#coachAgain').addEventListener('click', startTutorial);
+$('#coachAgain').addEventListener('click', () => startTutorial(G.tut && G.tut.auto));
 $('#coachExit').addEventListener('click', endTutorial);
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
@@ -1266,6 +1291,14 @@ function draw() {
     ctx.restore();
   }
   if (G.tut && !G.done) drawTutGlow();
+  // the demo's tap: a white ring spreading out over the column it tapped
+  if (G.tap) {
+    const k = 1 - G.tap.t / 0.6, x = colX(G.tap.col) + colW / 2, y = ch * 0.45;
+    ctx.save(); ctx.globalAlpha = 1 - k; ctx.lineWidth = 5; ctx.strokeStyle = '#FFFFFF';
+    ctx.beginPath(); ctx.arc(x, y, 14 + k * colW * 0.35, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = (1 - k) * 0.9; ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(x, y, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
   // a press on the taller column: a quick red outline on it
   if (G.shake) {
     const i = G.shake.col, top = ch - colH(i) * partH, dx = reduceMotion ? 0 : Math.sin(G.shake.t * 60) * 4;
