@@ -1039,18 +1039,17 @@ function drawStack(c, k, x, yt, w, h, o = {}) {
   c.restore();
 }
 
-// a stack's fraction, written in the margin beside its column with a bracket the height of the stack
+// a pack's size (how many blocks it has), written as a whole number in the margin beside its column,
+// with a bracket the height of the pack
 function drawMarginLabel(side, k, yt, h, bright) {
   const x = side ? cw - GUT / 2 : GUT / 2, edge = side ? colX(1) + colW + 5 : GUT - 5, dir = side ? 1 : -1;
   ctx.save();
   ctx.strokeStyle = bright ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.moveTo(edge, yt + 3); ctx.lineTo(edge + 4 * dir, yt + 3); ctx.lineTo(edge + 4 * dir, yt + h - 3); ctx.lineTo(edge, yt + h - 3); ctx.stroke();
-  const s = Math.max(11, Math.min(16, (h - 6) * 0.4)), cy = yt + h / 2;
-  ctx.fillStyle = bright ? '#FFFFFF' : 'rgba(255,255,255,0.8)';
+  const s = Math.max(13, Math.min(22, (h - 4) * 0.55)), cy = yt + h / 2;
+  ctx.fillStyle = bright ? '#FFFFFF' : 'rgba(255,255,255,0.85)';
   ctx.font = `800 ${s}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(k.n || k.d, x + 2 * dir, cy - s * 0.6 + 1); ctx.fillText(k.d, x + 2 * dir, cy + s * 0.6 + 1);
-  const bw = s * (String(k.d).length * 0.55 + 0.4);
-  ctx.fillRect(x + 2 * dir - bw / 2, cy - 0.5, bw, 2);
+  ctx.fillText(k.d, x + 2 * dir, cy + 1);
   ctx.restore();
 }
 
