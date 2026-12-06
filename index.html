@@ -270,6 +270,14 @@ body.tutoring .next-board { display: none; }
     padding: 24px; text-align: center; background: var(--bg); color: var(--ink); font-family: var(--display); font-weight: 800; font-size: 24px; }
   .rotate .ic { font-size: 48px; line-height: 1; }
 }
+/* the pop-up between the Stack stage (plain packs) and the boards with X's */
+.stage-card { max-width: 400px; justify-items: center; text-align: center; border: 3px solid #F6B23C; }
+.stage-tag { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #B7790F; background: #FFF3D6; border-radius: 99px; padding: 4px 12px; }
+.stage-card p { color: var(--ink); font-size: 16px; }
+.stage-pic { display: flex; align-items: center; gap: 16px; }
+.stage-eq { font-family: var(--display); font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; color: var(--ink); text-align: left; }
+.stage-fr { display: inline-flex; flex-direction: column; align-items: center; font-weight: 800; font-size: 24px; line-height: 1; color: #B7790F; }
+.stage-fr span:first-child { border-bottom: 3px solid currentColor; padding: 0 4px 2px; }
 /* the two 5 by 5 multiplication charts: at the bottom beside the board on wide screens, side by side under it on narrower ones */
 /* wide screens: each chart sits at the bottom of its side, level with the base of the stacks */
 .side-l, .side-r { display: flex; flex-direction: column; align-self: stretch; gap: 14px; }
@@ -425,6 +433,18 @@ body.tutoring .next-board { display: none; }
     </div>
   </div>
 
+  <div class="card stage-card" id="stagePanel" role="dialog" aria-labelledby="stageTitle" hidden>
+    <div class="stage-tag">New stage</div>
+    <h2 id="stageTitle">Now the packs have X's!</h2>
+    <div class="stage-pic" aria-hidden="true">
+      <svg viewBox="0 0 64 96" width="64" height="96"><g stroke="#161B27" stroke-width="2.5">
+        <rect x="4" y="4" width="56" height="28" fill="#F6B23C"/><rect x="4" y="32" width="56" height="28" fill="#56A8F2"/><rect x="4" y="60" width="56" height="32" fill="#F2735A"/></g>
+        <g stroke="#161B27" stroke-width="3" stroke-linecap="round"><path d="M22 10L42 26M42 10L22 26"/><path d="M22 38L42 54M42 38L22 54"/></g></svg>
+      <div class="stage-eq"><b>2</b> X's out of <b>3</b> blocks <span class="stage-fr"><span>2</span><span>3</span></span></div>
+    </div>
+    <p>Some blocks in each pack now have an <b>X</b>. The X's are the <b>top number</b> of the pack's fraction. Keep stacking on the <b>SHORTER</b> stack!</p>
+    <div class="actions"><button class="primary" id="stageGo" type="button">Let's Go!</button></div>
+  </div>
   <div class="card" id="pausePanel" role="dialog" aria-labelledby="pauseTitle" hidden>
     <h2 id="pauseTitle">Paused</h2>
     <div class="actions">
@@ -758,7 +778,10 @@ function nextRound() {
     else G.round++;
   } else G.round++;
   newRound(false); resumeView();
+  // the first board with X's: say so before it starts (the packs wait to fall until the player is ready)
+  if (G.round === STACK_ROUNDS + 1) { G.paused = true; showPanel('stage'); }
 }
+$('#stageGo').addEventListener('click', resumeView);
 
 function update(dt) {
   if (!G || G.paused) return;
@@ -846,7 +869,8 @@ function showPanel(which) {
   $('#startPanel').hidden = which !== 'start';
   $('#pausePanel').hidden = which !== 'pause';
   $('#roundBox').hidden = which !== 'round';
-  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn' }[which];
+  $('#stagePanel').hidden = which !== 'stage';
+  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', stage: '#stageGo' }[which];
   if (focusEl) setTimeout(() => $(focusEl).focus(), 0);
 }
 // the problems now live in the pop-up, so there is nothing to position on the board
