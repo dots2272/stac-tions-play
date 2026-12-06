@@ -193,10 +193,7 @@ button { font: inherit; color: inherit; }
 #combineMsg { margin: 0; font-size: 15px; color: var(--muted); }
 #combineMsg.good { color: var(--good); font-weight: 700; }
 #combineMsg.bad { color: var(--danger); font-weight: 700; }
-/* shown after a match, before the add/subtract pop-up */
-.ready { width: 100%; max-width: 360px; font-size: 22px; padding: 14px 18px; animation: readyIn 0.4s ease both; }
 @keyframes readyIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ready { animation: none; } }
 /* interactive tutorial: a coach card above the board walks through the How To Play steps */
 .coach { width: 100%; max-width: 420px; display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; text-align: center;
   background: var(--panel); border: 3px solid #F6B23C; animation: readyIn 0.3s ease both; }
@@ -210,13 +207,6 @@ button { font: inherit; color: inherit; }
 .tutorial-btn:hover { filter: brightness(1.05); }
 @media (prefers-reduced-motion: reduce) { .coach { animation: none; } }
 
-.log { display: grid; gap: 14px; }
-.log h2 { font-family: var(--display); font-size: 19px; margin: 0; line-height: 1.1; }
-.wholes-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.wholes-list li { padding: 8px 10px; border-radius: 10px; background: var(--chip); font-weight: 700; font-size: 15px; }
-.wholes-list .empty { background: none; padding: 0; font-weight: 400; color: var(--muted); font-size: 14px; }
-.keys { display: grid; grid-template-columns: auto 1fr; gap: 6px 10px; font-size: 13px; color: var(--muted); align-items: center; }
-kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--ink); background: var(--chip); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
 
 /* modal */
 .modal { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); background: rgba(8, 12, 20, .55); overflow-y: auto; }
@@ -254,14 +244,11 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
   .stats .stat .val { font-size: 22px; }
   #nextCanvas { width: 56px; height: 56px; margin-top: 2px; }
   .hearts { font-size: 20px; }
-  .log { max-width: 460px; width: 100%; margin: 0 auto; }
 }
 @media (max-width: 420px) {
   .stats { grid-template-columns: repeat(2, auto); }
   .brand h1 { font-size: 22px; }
 }
-/* the Matches button only shows on phones, where the Matches panel is tucked away */
-#matchesBtn { display: none; }
 .top-btns { display: flex; gap: 8px; }
 .rotate { display: none; }
 /* phones: the whole game fits on one screen, with no keyboard help and no Down button */
@@ -278,7 +265,6 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
   .stats .stat .val { font-size: 18px; }
   .stats .progress, .stats #roundSub { display: none; }
   body.tutoring .stats { display: none; }
-  #matchesBtn { display: inline-block; }
   .coach { padding: 8px 12px; gap: 4px; }
   .coach-text { font-size: 18px; }
   .coach-help { font-size: 14px; }
@@ -339,9 +325,6 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
   body.tutoring .charts-row { display: none; }
   .side-r { display: none; }
 }
-.matches-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.matches-list li { padding: 8px 10px; border-radius: 10px; background: var(--chip); font-weight: 700; font-size: 16px; }
-.matches-list .empty { background: none; padding: 0; font-weight: 400; color: var(--muted); font-size: 15px; }
 </style>
 </head>
 <body>
@@ -351,7 +334,6 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
     <h1>Stac-Tions</h1>
   </div>
   <div class="top-btns">
-    <button class="ghost-btn" id="matchesBtn" type="button">Matches</button>
     <button class="ghost-btn" id="pauseBtn" type="button">Pause</button>
   </div>
 </header>
@@ -365,7 +347,6 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
     </div>
   </aside>
   <section class="stage">
-    <button type="button" class="primary ready" id="readyBtn" hidden>Ready to Move On?</button>
     <div class="msg" id="msg" role="status" aria-live="polite">Build both columns to the same height.</div>
     <div class="coach" id="coach" role="status" aria-live="polite" hidden>
       <div class="coach-step" id="coachStep"></div>
@@ -409,16 +390,6 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
   </section>
 
   <div class="side-r">
-  <aside class="panel log">
-    <h2>Matches</h2>
-    <ul class="wholes-list" id="wholesList"><li class="empty">Your matches show up here.</li></ul>
-    <div class="label">Keys</div>
-    <div class="keys">
-      <span><kbd>←</kbd> <kbd>→</kbd></span><span>Stack on a column</span>
-      <span><kbd>P</kbd></span><span>Pause</span>
-    </div>
-    <div class="hint">Or tap the shorter column.</div>
-  </aside>
   <div class="chart" id="chartR" aria-label="Multiplication chart for the right stack">
     <div class="label"><span class="cdot c1"></span>Right stack</div>
     <table></table>
@@ -473,11 +444,6 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
     </div>
   </div>
 
-  <div class="card" id="matchesPanel" role="dialog" aria-labelledby="matchesTitle" hidden>
-    <h2 id="matchesTitle">Matches</h2>
-    <ul class="matches-list" id="wholesList2"></ul>
-    <div class="actions"><button class="primary" id="matchesClose" type="button">Back to the Game</button></div>
-  </div>
   <div class="card" id="pausePanel" role="dialog" aria-labelledby="pauseTitle" hidden>
     <h2 id="pauseTitle">Paused</h2>
     <div class="actions">
@@ -565,7 +531,7 @@ function newRound(same) {
   showRound(false);
   const [k0, k1] = G.kinds;
   say('Here come the packs!', '');
-  $('#msg').hidden = !$('#coach').hidden;
+  $('#msg').hidden = !$('#coach').hidden; $('#msg').style.visibility = '';
   updateHUD(); updateChart();
 }
 // a round of plain stacks (the Stack stage): no X's, and no adding or subtracting at the match
@@ -573,9 +539,8 @@ const plainRound = () => G.kinds[0].n === 0;
 function newGame() {
   showCoach(false);
   G = { score: 0, level: 1, round: 1, cols: [{ count: 0 }, { count: 0 }], kinds: null, active: null,
-        fx: [], log: [], paused: false, demo: false, done: false };
+        fx: [], paused: false, demo: false, done: false };
   newRound(false);
-  renderLog();
 }
 function demoGame() {
   newGame();
@@ -627,12 +592,11 @@ function matched(h) {
   G.flash = { h, t: 0 };
   updateChart();   // light each stack's pack size × packs on its chart
   addFx(`+${pts}`, cw / 2, ch - h * partH - 50, '#FFFFFF', 30, 1.3);
-  $('#msg').hidden = true;   // no message bar after a match: the board and Ready to Move On? say it
-  const eqv = k => `${frHTML(k.n, k.d)} = ${frHTML(k.n * h / k.d, h)}`;
-  G.log.unshift(plainRound() ? `${NAMES[k0.d]} &amp; ${NAMES[k1.d]} → ${NAMES[h] || h + ' tall'}` : `${eqv(k0)} &nbsp; ${eqv(k1)}`);
-  G.log = G.log.slice(0, 7); renderLog();
+  $('#msg').style.visibility = 'hidden';   // no message after a match (its space is kept, so the board does not jump)
   renderResult();
-  G.toPanel = reduceMotion || plainRound() ? 1.3 : countTimes()[1].xDone + 0.6;   // Ready to Move On? waits for the counting
+  // what comes next happens on its own: a Stack-stage round moves on after a few seconds to look at the charts;
+  // a round with X's opens the add/subtract pop-up once the X's are counted
+  G.toPanel = plainRound() ? 4 : reduceMotion ? 1.3 : countTimes()[1].xDone + 0.8;
   if (G.tut) { G.toPanel = null; tutStep(5); }   // the tutorial ends at the match, with no pop-up
   updateHUD();
 }
@@ -821,7 +785,7 @@ function update(dt) {
   G.fx = G.fx.filter(f => f.t < f.dur);
   if (G.flash) G.flash.t += dt;
   if (G.done) {
-    if (G.toPanel != null) { G.toPanel -= dt; if (G.toPanel <= 0) { G.toPanel = null; G.flash ? showReady(true) : showRound(true); } }
+    if (G.toPanel != null) { G.toPanel -= dt; if (G.toPanel <= 0) { G.toPanel = null; G.flash && plainRound() ? nextRound() : showRound(true); } }
     return;
   }
   if (G.shake) { G.shake.t -= dt; if (G.shake.t <= 0) G.shake = null; }
@@ -857,10 +821,6 @@ function reject(t) {
 
 addEventListener('keydown', e => {
   const k = e.key;
-  if (G && G.done && !$('#readyBtn').hidden && $('#modal').hidden) {
-    if (k === 'Enter' || k === ' ') { e.preventDefault(); $('#readyBtn').click(); }
-    return;
-  }
   if (G && G.done && !$('#roundBox').hidden) {
     if (['INPUT', 'BUTTON'].includes(document.activeElement?.tagName)) return;   // let the answer boxes and buttons work
     if ((k === 'Enter' || k === ' ') && !$('#nextBtn').hidden) { e.preventDefault(); $('#nextBtn').click(); }
@@ -890,23 +850,14 @@ function showPanel(which) {
   $('#welcomePanel').hidden = which !== 'welcome';
   $('#startPanel').hidden = which !== 'start';
   $('#pausePanel').hidden = which !== 'pause';
-  $('#matchesPanel').hidden = which !== 'matches';
   $('#roundBox').hidden = which !== 'round';
-  const focusEl = { welcome: '#welcomeBtn', pause: '#resumeBtn', matches: '#matchesClose' }[which];
+  const focusEl = { welcome: '#welcomeBtn', pause: '#resumeBtn' }[which];
   if (focusEl) setTimeout(() => $(focusEl).focus(), 0);
 }
 // the problems now live in the pop-up, so there is nothing to position on the board
 function placeCombine() {}
 // the round result opens as a pop-up over the dimmed page
-// after a match: the board stays in view until the player taps "Ready to Move On?"
-function showReady(on) {
-  $('#readyBtn').hidden = !on;
-  if (on) setTimeout(() => $('#readyBtn').focus({ preventScroll: true }), 0);
-}
-// in the Stack stage there is nothing to add or subtract, so Ready to Move On? goes straight to the next round
-$('#readyBtn').addEventListener('click', () => { showReady(false); if (G.flash && plainRound()) nextRound(); else showRound(true); });
 function showRound(on) {
-  showReady(false);
   $('#combine').hidden = !(on && G && G.flash);
   if (!on) { if (!$('#roundBox').hidden) showPanel(null); return; }
   showPanel('round');
@@ -926,9 +877,6 @@ function pause() {
 function resumeView() { G.paused = false; showPanel(null); $('#pauseBtn').textContent = 'Pause'; }
 $('#pauseBtn').addEventListener('click', () => { if (G && G.paused && !G.demo) resumeView(); else pause(); });
 $('#resumeBtn').addEventListener('click', resumeView);
-// phones: the Matches list opens over the game and closes back to it
-$('#matchesBtn').addEventListener('click', () => { if ($('#modal').hidden) showPanel('matches'); });
-$('#matchesClose').addEventListener('click', () => showPanel(null));
 $('#restartBtn').addEventListener('click', start);
 $('#nextBtn').addEventListener('click', nextRound);
 $('#retryBtn').addEventListener('click', () => { newRound(true); resumeView(); });
@@ -1016,11 +964,6 @@ function updateChart() {
 
 // ---------- HUD ----------
 function say(html, cls) { const m = $('#msg'); m.innerHTML = `<span>${html}</span>`; m.className = 'msg' + (cls ? ' ' + cls : ''); }
-function renderLog() {
-  const html = G.log.length ? G.log.map(e => `<li>${e}</li>`).join('')
-    : '<li class="empty">Your matches show up here.</li>';
-  $('#wholesList').innerHTML = html; $('#wholesList2').innerHTML = html;
-}
 function updateHUD() {
   $('#score').textContent = G.score;
   $('#best').textContent = Math.max(best, G.score);
@@ -1346,7 +1289,7 @@ function frame(t) {
 function boot(data) {
   layout();
   if (data && data.G && data.G.kinds && !data.G.demo && !data.G.tut) {
-    G = data.G; renderLog(); updateHUD();
+    G = data.G; updateHUD();
     if (G.done) {
       // a finished round comes back with its cap and result, ready to replay
       G.paused = false; G.toPanel = null; renderResult(); showPanel(null); showRound(true);
