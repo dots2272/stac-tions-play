@@ -291,8 +291,10 @@ body.tutoring .next-board { display: none; }
 .chart th.corner { color: var(--muted); }
 /* the highlights sit on the number's own box inside each cell: some browsers (Safari) will not scale or animate a table cell itself */
 .chart th > span, .chart td > span { display: block; margin: calc(-1 * var(--cp)) 0; padding: var(--cp) 0; border-radius: 6px; }
-#chartL th.lit > span, #chartL .prod > span { background: #5EE0F0; color: #0B1220; }
-#chartR th.lit > span, #chartR .prod > span { background: #FF8AD8; color: #0B1220; }
+#chartL th.lit > span, #chartL .prod > span, #chartL .cur > span { background: #5EE0F0; color: #0B1220; }
+#chartR th.lit > span, #chartR .prod > span, #chartR .cur > span { background: #FF8AD8; color: #0B1220; }
+.chart td.cur > span { position: relative; z-index: 2; font-weight: 800; transform: scale(1.35); box-shadow: 0 0 0 3px #F6B23C; animation: curIn 0.35s ease; }
+@keyframes curIn { from { transform: scale(1); } to { transform: scale(1.35); } }
 /* the Stack row (all round) and the current Pack column, in a light shade of the stack's color; where they cross is darker */
 #chartL td.rowlit, #chartL td.collit { background: rgba(94,224,240,0.38); } #chartR td.rowlit, #chartR td.collit { background: rgba(255,138,216,0.38); }
 #chartL td.rowlit.collit { background: rgba(94,224,240,0.75); } #chartR td.rowlit.collit { background: rgba(255,138,216,0.75); }
@@ -965,6 +967,8 @@ function updateChart() {
     document.querySelectorAll(id + ' td').forEach(td => {
       const r = +td.dataset.r, c = +td.dataset.c;
       td.classList.toggle('prod', done && r === lit[i] && c === packs);
+      // before the match, the product so far (the stack's height now) is highlighted and enlarged too, without pulsing
+      td.classList.toggle('cur', !done && !!lit[i] && packs > 0 && r === lit[i] && c === packs);
       // the whole Stack row stays lit all round; the whole Pack column for the current number of packs moves along with it
       td.classList.toggle('rowlit', !!lit[i] && r === lit[i]);
       td.classList.toggle('collit', packs > 0 && c === packs);
