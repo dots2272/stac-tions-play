@@ -118,6 +118,8 @@ body.tutoring .next-board { display: none; }
 .totals b { color: var(--ink); font-family: var(--display); font-size: 18px; }
 .totals > div { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 26px; }
 .totals .kind { display: inline-flex; align-items: center; gap: 2px; }
+.totals .packs { font-family: var(--display); font-weight: 800; font-size: 15px; color: var(--muted); line-height: 1.2; padding: 0 10px; border-radius: 99px; }
+.totals .packs.done { background: #F6B23C; color: #161B27; }
 .stars { font-size: 34px; letter-spacing: 4px; color: #F6B23C; line-height: 1; }
 .stars .off { color: var(--line); }
 .roundbox { width: 100%; max-width: 420px; display: grid; gap: 10px; }
@@ -367,8 +369,8 @@ body.tutoring .next-board { display: none; }
     <div class="boardwrap"><canvas id="board" aria-label="Game board with two columns"></canvas>
     </div>
     <div class="totals" id="totals">
-      <div><b id="t0">0 parts</b></div>
-      <div><b id="t1">0 parts</b></div>
+      <div><b id="t0">0 parts</b><span class="packs" id="p0"></span></div>
+      <div><b id="t1">0 parts</b><span class="packs" id="p1"></span></div>
     </div>
     <div class="charts-row" id="chartsRow"></div>
     <button type="button" class="primary next-board" id="nextBoardBtn" style="visibility: hidden" disabled>Next board</button>
@@ -1005,6 +1007,8 @@ function say(html, cls) { const m = $('#msg'); m.innerHTML = `<span>${html}</spa
 function updateHUD() {
   G.kinds.forEach((k, i) => {
     $('#t' + i).textContent = S.totals ? plural(colH(i), 'part') + ' tall' : '';
+    // how many packs are in each stack; it turns gold once the stacks match
+    const p = $('#p' + i); p.textContent = plural(G.cols[i].count, 'pack'); p.classList.toggle('done', !!G.flash);
   });
 }
 
@@ -1066,9 +1070,9 @@ function drawStack(c, k, x, yt, w, h, o = {}) {
   c.restore();
 }
 
-// a pack's size (how many blocks it has), written as a whole number in the margin beside its column,
-// with a bracket the height of the pack
-function drawMarginLabel(side, k, yt, h, bright) {
+// a pack's number in its stack (1 at the bottom, then 2, 3 ...), written in the margin beside its column with a
+// bracket the height of the pack. Once the stacks match, the top pack's number (how many packs) gets a big gold badge.
+function drawMarginLabel(side, num, yt, h, bright, total) {
   const x = side ? cw - GUT / 2 : GUT / 2, edge = side ? colX(1) + colW + 5 : GUT - 5, dir = side ? 1 : -1;
   ctx.save();
   ctx.strokeStyle = bright ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.35)'; ctx.lineWidth = 2;
@@ -1076,7 +1080,13 @@ function drawMarginLabel(side, k, yt, h, bright) {
   const s = Math.max(13, Math.min(22, (h - 4) * 0.55)), cy = yt + h / 2;
   ctx.fillStyle = bright ? '#FFFFFF' : 'rgba(255,255,255,0.85)';
   ctx.font = `800 ${s}px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(k.d, x + 2 * dir, cy + 1);
+  if (total) {
+    const r = Math.max(13, Math.min(19, GUT * 0.4));
+    ctx.beginPath(); ctx.arc(x + 2 * dir, cy, r, 0, Math.PI * 2); ctx.fillStyle = '#F6B23C'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#161B27'; ctx.stroke();
+    ctx.fillStyle = '#161B27'; ctx.font = `800 ${Math.round(r * 1.25)}px ${FONT}`;
+  }
+  ctx.fillText(num, x + 2 * dir, cy + 1);
   ctx.restore();
 }
 
@@ -1235,7 +1245,7 @@ function draw() {
     for (let j = 0; j < G.cols[i].count; j++) {
       const yt = ch - (j + 1) * k.d * partH + 1, h = k.d * partH - 2;
       drawStack(ctx, k, colX(i) + pad, yt, pw, h, { flash: fl && !reduceMotion ? Math.sin(Math.PI * fk) * 0.45 : 0, color: plainColor(i) });
-      if (S.labels) drawMarginLabel(i, k, yt, h, false);
+      if (S.labels) drawMarginLabel(i, j + 1, yt, h, false, !!fl && j === G.cols[i].count - 1);
       // then the X's: the top k.n parts of each stack, counted bottom to top up the column, each number right on its X
       if (ct) for (let x = 0; x < k.n; x++) {
         const num = j * k.n + x + 1, total = G.cols[i].count * k.n, at = ct[i].xStart + (num - 1) * X_STEP;
@@ -1294,7 +1304,7 @@ function draw() {
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
     drawStack(ctx, k, colX(a.col) + pad, yt, pw, h, { stroke: 'rgba(255,255,255,0.95)', color: plainColor(a.col) });
     ctx.restore();
-    if (S.labels) drawMarginLabel(a.col, k, yt, h, true);
+    if (S.labels) drawMarginLabel(a.col, G.cols[a.col].count + 1, yt, h, true, false);
   }
   for (const f of G.fx) {
     const k = f.t / f.dur;
