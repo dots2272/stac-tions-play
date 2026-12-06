@@ -470,7 +470,7 @@ const LEVELS = [
 ];
 const ROUNDS_PER_LEVEL = 3;
 const H_PARTS = 20;               // board height, in blocks (every part is one block tall)
-const DROP_SPEED = 15;   // parts per second as a stack falls: quick, but slow enough to watch
+const DROP_SPEED = 11;   // parts per second as a stack falls: quick, but slow enough to watch
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
@@ -593,7 +593,7 @@ function matched(h) {
   G.log.unshift(plainRound() ? `${NAMES[k0.d]} &amp; ${NAMES[k1.d]} → ${NAMES[h] || h + ' tall'}` : `${eqv(k0)} &nbsp; ${eqv(k1)}`);
   G.log = G.log.slice(0, 7); renderLog();
   renderResult();
-  G.toPanel = reduceMotion ? 1.3 : countTimes()[1].xDone + 0.6;   // Ready to Move On? waits for the counting
+  G.toPanel = reduceMotion || plainRound() ? 1.3 : countTimes()[1].xDone + 0.6;   // Ready to Move On? waits for the counting
   if (G.tut) { G.toPanel = null; tutStep(5); }   // the tutorial ends at the match, with no pop-up
   updateHUD();
 }
@@ -1207,7 +1207,7 @@ function draw() {
   if (!G || !G.kinds) return;
   const pad = Math.max(14, colW * 0.14), pw = colW - pad * 2;
   const fl = G.flash, fk = fl ? Math.min(1, fl.t / 1.2) : 0;
-  const ct = fl ? countTimes() : null;
+  const ct = fl && !plainRound() ? countTimes() : null;   // no counting in the Stack stage
   for (let i = 0; i < 2; i++) {
     const k = G.kinds[i];
     for (let j = 0; j < G.cols[i].count; j++) {
@@ -1257,7 +1257,7 @@ function draw() {
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#161B27'; ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fillRect(x0 + capH / 2, y - capH + 2, x1 - x0 - capH, 2);
     // once the counting is done, each column's fraction renamed with the common denominator, written above the cap
-    const shown = reduceMotion ? 0 : ct[1].xDone;
+    const shown = reduceMotion ? 0 : ct ? ct[1].xDone : 0.6;
     if (drop >= 1 && fl.t >= shown) {
       const glow = reduceMotion ? 0 : Math.max(0, 1 - (fl.t - shown) / 1.2);
       if (plainRound()) drawHeightBox(cw / 2, y - capH, y, fl.h, colW * 2 - 8, glow);
