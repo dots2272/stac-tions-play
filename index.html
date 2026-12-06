@@ -293,9 +293,10 @@ body.tutoring .next-board { display: none; }
 .chart th > span, .chart td > span { display: block; margin: calc(-1 * var(--cp)) 0; padding: var(--cp) 0; border-radius: 6px; }
 #chartL th.lit > span, #chartL .prod > span { background: #5EE0F0; color: #0B1220; }
 #chartR th.lit > span, #chartR .prod > span { background: #FF8AD8; color: #0B1220; }
-#chartL td.path { background: rgba(94,224,240,0.45); color: var(--ink); } #chartR td.path { background: rgba(255,138,216,0.45); color: var(--ink); }
-.chart td.path { font-weight: 800; animation: pathIn 0.5s ease both; }
-@keyframes pathIn { from { opacity: 0.3; } to { opacity: 1; } }
+/* the Stack row (all round) and the current Pack column, in a light shade of the stack's color; where they cross is darker */
+#chartL td.rowlit, #chartL td.collit { background: rgba(94,224,240,0.38); } #chartR td.rowlit, #chartR td.collit { background: rgba(255,138,216,0.38); }
+#chartL td.rowlit.collit { background: rgba(94,224,240,0.75); } #chartR td.rowlit.collit { background: rgba(255,138,216,0.75); }
+.chart td.rowlit, .chart td.collit { color: var(--ink); font-weight: 800; transition: background 0.3s; }
 /* at the match: the two factors and their product are enlarged and highlighted until the next round; only the product moves (it pulses) */
 .chart th.factor > span, .chart td.prod > span { position: relative; z-index: 2; font-weight: 800; transform: scale(1.45); }
 /* the factors: still, with a gold ring and no glow, so nothing about them looks like it is moving */
@@ -943,7 +944,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 // ---------- the two 5 by 5 multiplication charts, one for each stack ----------
 // down the left side ("Stack"): the stack's pack size, lit when its first pack lands;
 // across the top ("Pack"): the number of packs so far (only the latest is lit);
-// once the stacks match, the row and column leading in light up, and the product (the stack's height) where they meet
+// the whole Stack row and the current Pack column are lit as the stack grows; once the stacks match, the factors and their
+// product (the stack's height, where the row and column cross) are enlarged and highlighted, and the product pulses
 const CHARTS = ['#chartL', '#chartR'];
 for (const id of CHARTS) $(id + ' table').innerHTML = '<colgroup><col class="axis-col"><col span="6"></colgroup>'
   + '<tr><th class="axis-v" rowspan="7"><span>Stack</span></th><th></th><th class="axis-h" colspan="5">Pack</th></tr>'
@@ -957,14 +959,15 @@ function updateChart() {
     document.querySelectorAll(id + ' .cleft').forEach(th => th.classList.toggle('lit', +th.dataset.r === lit[i]));
     document.querySelectorAll(id + ' .ctop').forEach(th => th.classList.toggle('lit', +th.dataset.c === packs));
     const done = !!(G && G.flash);
-    // at the match the two factors (pack size and number of packs) are enlarged and pulse like the product
+    // at the match the two factors (pack size and number of packs) are enlarged and highlighted
     document.querySelectorAll(id + ' .cleft').forEach(th => th.classList.toggle('factor', done && +th.dataset.r === lit[i]));
     document.querySelectorAll(id + ' .ctop').forEach(th => th.classList.toggle('factor', done && +th.dataset.c === packs));
     document.querySelectorAll(id + ' td').forEach(td => {
       const r = +td.dataset.r, c = +td.dataset.c;
       td.classList.toggle('prod', done && r === lit[i] && c === packs);
-      // the row in from the Stack number and the column down from the Pack number, meeting at the product
-      td.classList.toggle('path', done && ((r === lit[i] && c < packs) || (c === packs && r < lit[i])));
+      // the whole Stack row stays lit all round; the whole Pack column for the current number of packs moves along with it
+      td.classList.toggle('rowlit', !!lit[i] && r === lit[i]);
+      td.classList.toggle('collit', packs > 0 && c === packs);
     });
   });
 }
