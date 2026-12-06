@@ -277,7 +277,6 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
   .stats .label { font-size: 10px; letter-spacing: 0.06em; }
   .stats .stat .val { font-size: 18px; }
   .stats .progress, .stats #roundSub { display: none; }
-  .app > .log { display: none; }
   body.tutoring .stats { display: none; }
   #matchesBtn { display: inline-block; }
   .coach { padding: 8px 12px; gap: 4px; }
@@ -290,9 +289,11 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
     padding: 24px; text-align: center; background: var(--bg); color: var(--ink); font-family: var(--display); font-weight: 800; font-size: 24px; }
   .rotate .ic { font-size: 48px; line-height: 1; }
 }
-/* the two 5 by 5 multiplication charts: beside the board on wide screens, side by side above it on narrower ones */
-.side-l { display: flex; justify-content: flex-end; }
-.side-l .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+/* the two 5 by 5 multiplication charts: at the bottom beside the board on wide screens, side by side under it on narrower ones */
+/* wide screens: each chart sits at the bottom of its side, level with the base of the stacks */
+.side-l, .side-r { display: flex; flex-direction: column; align-self: stretch; gap: 14px; }
+.side-l { align-items: flex-end; }
+.side-l .chart, .side-r .chart { margin-top: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
 .chart { display: grid; gap: 8px; width: 100%; max-width: 330px; }
 .charts-row { display: none; }
 .charts-row:not(:empty) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 760px; }
@@ -329,6 +330,7 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
   .chart table { font-size: 12px; border-spacing: 2px; }
   .chart td, .chart th { padding: 0; line-height: 16px; }
   body.tutoring .charts-row { display: none; }
+  .side-r { display: none; }
 }
 .matches-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .matches-list li { padding: 8px 10px; border-radius: 10px; background: var(--chip); font-weight: 700; font-size: 16px; }
@@ -368,13 +370,13 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
         <button type="button" class="secondary" id="coachExit">Exit Tutorial</button>
       </div>
     </div>
-    <div class="charts-row" id="chartsRow"></div>
     <div class="boardwrap"><canvas id="board" aria-label="Game board with two columns"></canvas>
     </div>
     <div class="totals" id="totals">
       <div><b id="t0">0 parts</b></div>
       <div><b id="t1">0 parts</b></div>
     </div>
+    <div class="charts-row" id="chartsRow"></div>
     <aside class="panel stats" aria-label="Game status">
       <div class="stat">
         <div class="label">Score</div>
@@ -399,11 +401,8 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
     </aside>
   </section>
 
+  <div class="side-r">
   <aside class="panel log">
-    <div class="chart" id="chartR" aria-label="Multiplication chart for the right stack">
-      <div class="label"><span class="cdot c1"></span>Right stack</div>
-      <table></table>
-    </div>
     <h2>Matches</h2>
     <ul class="wholes-list" id="wholesList"><li class="empty">Your matches show up here.</li></ul>
     <div class="label">Keys</div>
@@ -413,6 +412,11 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
     </div>
     <div class="hint">Or tap the shorter column.</div>
   </aside>
+  <div class="chart" id="chartR" aria-label="Multiplication chart for the right stack">
+    <div class="label"><span class="cdot c1"></span>Right stack</div>
+    <table></table>
+  </div>
+  </div>
 </main>
 
 <div class="modal" id="modal">
@@ -497,7 +501,7 @@ const LEVELS = [
 ];
 const ROUNDS_PER_LEVEL = 3;
 const H_PARTS = 20;               // board height, in blocks (every part is one block tall)
-const DROP_SPEED = 7;   // parts per second as a pack falls: quick, but slow enough to watch
+const DROP_SPEED = 9;   // parts per second as a pack falls: quick, but slow enough to watch
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
@@ -1030,11 +1034,11 @@ let ctx = board.getContext('2d');
 let cw = 300, ch = 480, colW = 150, partH = 20, dpr = 1, GUT = 46;
 const colX = i => GUT + i * colW;          // left edge of column i (the margins sit outside both columns)
 function layout() {
-  // wide screens: the left stack's chart beside the board on the left, the right stack's on the right;
-  // narrower screens: both side by side above the board
+  // wide screens: the left stack's chart at the bottom left of the board, the right stack's at the bottom right;
+  // narrower screens: both side by side under the board
   const narrow = innerWidth <= 860, row = $('#chartsRow'), cL = $('#chartL'), cR = $('#chartR');
   if (narrow) { if (cL.parentElement !== row) row.append(cL, cR); }
-  else if (cL.parentElement !== $('.side-l')) { $('.side-l').append(cL); $('.app > .log').prepend(cR); }
+  else if (cL.parentElement !== $('.side-l')) { $('.side-l').append(cL); $('.side-r').append(cR); }
   const chart = row;
   const reserved = $('.top').offsetHeight + $('#msg').offsetHeight + $('#coach').offsetHeight + $('#totals').offsetHeight + (innerWidth <= 600 ? 52 : 70)
     + $('.stats').offsetHeight + 14 + (narrow && chart.offsetHeight ? chart.offsetHeight + (innerWidth <= 600 ? 8 : 10) : 0);
@@ -1048,6 +1052,9 @@ function layout() {
   board.width = cw * dpr; board.height = ch * dpr;
   board.style.width = cw + 'px'; board.style.height = ch + 'px';
   const t = $('#totals'); t.style.width = cw + 'px'; t.style.paddingInline = GUT + 'px';
+  // line the side charts' bottoms up with the bottom of the board
+  const below = narrow ? 0 : Math.max(0, $('.stage').getBoundingClientRect().bottom - $('.boardwrap').getBoundingClientRect().bottom);
+  $('.side-l').style.paddingBottom = $('.side-r').style.paddingBottom = below + 'px';
   placeCombine();
 }
 addEventListener('resize', layout);
