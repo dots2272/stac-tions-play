@@ -306,14 +306,19 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
 .chart td { background: var(--chip); color: var(--muted); }
 .chart th { color: var(--ink); font-weight: 800; }
 .chart th.corner { color: var(--muted); }
-#chartL th.cleft.lit { background: #5EE0F0; color: #0B1220; animation: chartLit 0.6s ease; }
-#chartR th.cleft.lit { background: #FF8AD8; color: #0B1220; animation: chartLit 0.6s ease; }
+#chartL th.lit { background: #5EE0F0; color: #0B1220; animation: chartLit 0.6s ease; }
+#chartR th.lit { background: #FF8AD8; color: #0B1220; animation: chartLit 0.6s ease; }
+.chart .axis-col { width: 18px; }
+.chart th.axis-h, .chart th.axis-v { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0; }
+.chart th.axis-v span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; }
 @keyframes chartLit { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .chart th.lit { animation: none; } }
 @media (max-width: 860px) { .side-l { display: none; } }
 @media (max-width: 600px) {
   .charts-row .chart { padding: 5px 7px; gap: 2px; }
   .chart .label { font-size: 10px; }
+  .chart .axis-col { width: 12px; }
+  .chart th.axis-h, .chart th.axis-v { font-size: 9px; letter-spacing: 0.04em; }
   .chart table { font-size: 11px; border-spacing: 2px; }
   .chart td, .chart th { padding: 0; line-height: 15px; }
   body.tutoring .charts-row { display: none; }
@@ -585,7 +590,7 @@ function land() {
     updateHUD();
     return;
   }
-  G.drops++;
+  G.drops++; updateChart();   // the new pack's number lights up across the top of its stack's chart
   const h0 = colH(0), h1 = colH(1);
   if (h0 === h1) return matched(h0);
   say('Which column is shorter now? Stack it!', '');
@@ -962,14 +967,21 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 
 
 // ---------- the two 5 by 5 multiplication charts, one for each stack ----------
-// the first pack in each column lights its size on the left side of that column's chart
+// down the left side ("Stack"): the stack's pack size, lit when its first pack lands;
+// across the top ("Pack"): 1, 2, 3 ... lit as each pack lands on that stack
 const CHARTS = ['#chartL', '#chartR'];
-for (const id of CHARTS) $(id + ' table').innerHTML = '<tr><th class="corner">×</th>' + Array.from({ length: 5 }, (_, c) => `<th class="ctop">${c + 1}</th>`).join('') + '</tr>'
+for (const id of CHARTS) $(id + ' table').innerHTML = '<colgroup><col class="axis-col"><col span="6"></colgroup>'
+  + '<tr><th class="axis-v" rowspan="7"><span>Stack</span></th><th></th><th class="axis-h" colspan="5">Pack</th></tr>'
+  + '<tr><th class="corner">×</th>' + Array.from({ length: 5 }, (_, c) => `<th class="ctop" data-c="${c + 1}">${c + 1}</th>`).join('') + '</tr>'
   + Array.from({ length: 5 }, (_, r) => `<tr><th class="cleft" data-r="${r + 1}">${r + 1}</th>`
     + Array.from({ length: 5 }, (_, c) => `<td>${(r + 1) * (c + 1)}</td>`).join('') + '</tr>').join('');
 function updateChart() {
   const lit = (G && G.chart) || {};
-  CHARTS.forEach((id, i) => document.querySelectorAll(id + ' .cleft').forEach(th => th.classList.toggle('lit', +th.dataset.r === lit[i])));
+  CHARTS.forEach((id, i) => {
+    const packs = lit[i] && G.cols ? G.cols[i].count : 0;
+    document.querySelectorAll(id + ' .cleft').forEach(th => th.classList.toggle('lit', +th.dataset.r === lit[i]));
+    document.querySelectorAll(id + ' .ctop').forEach(th => th.classList.toggle('lit', +th.dataset.c <= packs));
+  });
 }
 
 // ---------- HUD ----------
