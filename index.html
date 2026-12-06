@@ -29,7 +29,7 @@ img { max-width: 100%; }
 body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
 input { -webkit-user-select: text; user-select: text; }
 
-/* Layout: one-screen arcade cabinet — stats rail | the two-column board | wholes log. Stacks to one column on phones. */
+/* Layout: one screen — left stack's chart | the two-column board | right stack's chart. Charts go under the board on narrower screens. */
 :root {
   --bg: #E7ECF4;
   --panel: #FFFFFF;
@@ -90,12 +90,6 @@ button { font: inherit; color: inherit; }
 }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
 .label { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); }
-.stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; align-items: start;
-  gap: 10px; padding: 12px 14px; width: 100%; max-width: 420px; }
-.stats .stat .val { font-size: 24px; }
-.stats .levelname, .stats .best { display: none; }
-.stat .val { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.stat .sub { color: var(--muted); font-size: 13px; }
 .progress { height: 8px; border-radius: 99px; background: var(--chip); overflow: hidden; margin-top: 6px; }
 .progress span { display: block; height: 100%; width: 0; background: var(--good); border-radius: 99px; transition: width .3s; }
 .hearts { font-size: 24px; letter-spacing: 3px; color: var(--danger); line-height: 1.1; }
@@ -108,8 +102,10 @@ button { font: inherit; color: inherit; }
   text-align: center; font-weight: 700; font-size: 16px; padding: 4px 12px; border-radius: 12px;
   background: var(--panel); border: 1px solid var(--line); color: var(--muted);
 }
-/* shown in the message bar's place once a Stack-stage board is complete (same height, so the board does not move) */
-.next-board { width: 100%; max-width: 420px; height: 46px; padding: 0 18px; font-size: 21px; animation: readyIn 0.4s ease both; }
+/* at the bottom of the board, shown once a Stack-stage board is complete; its space is always kept so nothing moves */
+.next-board { width: 100%; max-width: 420px; height: 52px; padding: 0 18px; font-size: 22px; }
+.next-board:not(:disabled) { animation: readyIn 0.4s ease both; }
+body.tutoring .next-board { display: none; }
 .msg.good { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
 .msg.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
 .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; font-size: 0.82em; margin: 0 2px; font-variant-numeric: tabular-nums; }
@@ -246,12 +242,10 @@ button { font: inherit; color: inherit; }
 
 @media (max-width: 860px) {
   .app { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .stats .stat .val { font-size: 22px; }
   #nextCanvas { width: 56px; height: 56px; margin-top: 2px; }
   .hearts { font-size: 20px; }
 }
 @media (max-width: 420px) {
-  .stats { grid-template-columns: repeat(2, auto); }
   .brand h1 { font-size: 22px; }
 }
 .top-btns { display: flex; gap: 8px; }
@@ -264,13 +258,8 @@ button { font: inherit; color: inherit; }
   .app { padding-block: 6px 10px; gap: 10px; }
   .stage { gap: 8px; }
   .msg { min-height: 40px; font-size: 15px; }
-  .next-board { height: 40px; font-size: 19px; }
+  .next-board { height: 44px; font-size: 20px; }
   .totals { font-size: 15px; }
-  .stats { grid-template-columns: repeat(4, auto); padding: 8px 12px; gap: 6px; }
-  .stats .label { font-size: 10px; letter-spacing: 0.06em; }
-  .stats .stat .val { font-size: 18px; }
-  .stats .progress, .stats #roundSub { display: none; }
-  body.tutoring .stats { display: none; }
   .coach { padding: 8px 12px; gap: 4px; }
   .coach-text { font-size: 18px; }
   .coach-help { font-size: 14px; }
@@ -354,7 +343,6 @@ button { font: inherit; color: inherit; }
   </aside>
   <section class="stage">
     <div class="msg" id="msg" role="status" aria-live="polite">Build both columns to the same height.</div>
-    <button type="button" class="primary next-board" id="nextBoardBtn" hidden>Next board</button>
     <div class="coach" id="coach" role="status" aria-live="polite" hidden>
       <div class="coach-step" id="coachStep"></div>
       <div class="coach-text" id="coachText"></div>
@@ -372,28 +360,7 @@ button { font: inherit; color: inherit; }
       <div><b id="t1">0 parts</b></div>
     </div>
     <div class="charts-row" id="chartsRow"></div>
-    <aside class="panel stats" aria-label="Game status">
-      <div class="stat">
-        <div class="label">Score</div>
-        <div class="val" id="score">0</div>
-        <div class="sub best">Best: <span id="best">0</span></div>
-      </div>
-      <div class="stat">
-        <div class="label">Level</div>
-        <div class="val" id="level">1</div>
-        <div class="sub levelname" id="levelName">Halves, thirds, fourths, sixths</div>
-        <div class="progress" aria-hidden="true"><span id="levelBar"></span></div>
-      </div>
-      <div class="stat">
-        <div class="label">Round</div>
-        <div class="val" id="roundNo">1</div>
-        <div class="sub" id="roundSub">of 3</div>
-      </div>
-      <div class="stat">
-        <div class="label">Drops</div>
-        <div class="val" id="drops">0</div>
-      </div>
-    </aside>
+    <button type="button" class="primary next-board" id="nextBoardBtn" style="visibility: hidden" disabled>Next board</button>
   </section>
 
   <div class="side-r">
@@ -842,7 +809,7 @@ function reject(t) {
 
 addEventListener('keydown', e => {
   const k = e.key;
-  if (!$('#nextBoardBtn').hidden && $('#modal').hidden) {
+  if (!$('#nextBoardBtn').disabled && $('#modal').hidden) {
     if (k === 'Enter' || k === ' ') { e.preventDefault(); $('#nextBoardBtn').click(); }
     return;
   }
@@ -894,10 +861,11 @@ document.querySelectorAll('.combine-work').forEach(row => {
   row.querySelector('button').addEventListener('click', () => checkCombine(row.dataset.op));
   row.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); checkCombine(row.dataset.op); } });
 });
-// "Next board": takes the message bar's place when a Stack-stage board is complete
+// "Next board": at the bottom of the board, once a Stack-stage board is complete
 function showNextBoard(on) {
-  $('#nextBoardBtn').hidden = !on;
-  if (on) { $('#msg').hidden = true; setTimeout(() => $('#nextBoardBtn').focus({ preventScroll: true }), 0); }
+  const b = $('#nextBoardBtn');
+  b.disabled = !on; b.style.visibility = on ? 'visible' : 'hidden';
+  if (on) setTimeout(() => b.focus({ preventScroll: true }), 0);
 }
 $('#nextBoardBtn').addEventListener('click', nextRound);
 function pause() {
@@ -1004,23 +972,6 @@ function updateChart() {
 // ---------- HUD ----------
 function say(html, cls) { const m = $('#msg'); m.innerHTML = `<span>${html}</span>`; m.className = 'msg' + (cls ? ' ' + cls : ''); }
 function updateHUD() {
-  $('#score').textContent = G.score;
-  $('#best').textContent = Math.max(best, G.score);
-  if (S.mode === 'practice') {
-    $('#level').textContent = 'Practice';
-    $('#levelName').textContent = S.denoms.map(d => NAMES[d]).join(', ');
-    $('#levelBar').style.width = '0';
-    $('#roundNo').textContent = G.round; $('#roundSub').textContent = '';
-  } else {
-    const lv = LEVELS[Math.min(G.level, LEVELS.length) - 1];
-    $('#level').textContent = G.level;
-    $('#levelName').textContent = lv.name;
-    $('#levelBar').style.width = ((G.round - 1) / ROUNDS_PER_LEVEL * 100) + '%';
-    $('#roundNo').textContent = G.round; $('#roundSub').textContent = `of ${ROUNDS_PER_LEVEL}`;
-  }
-  $('#drops').textContent = G.drops;
-  if (G.kinds && plainRound()) $('#level').textContent = 'Stack';
-  if (G.tut) { $('#level').textContent = 'Tutorial'; $('#roundSub').textContent = ''; }
   G.kinds.forEach((k, i) => {
     $('#t' + i).textContent = S.totals ? plural(colH(i), 'part') + ' tall' : '';
   });
@@ -1038,7 +989,7 @@ function layout() {
   else if (cL.parentElement !== $('.side-l')) { $('.side-l').append(cL); $('.side-r').append(cR); }
   const chart = row;
   const reserved = $('.top').offsetHeight + $('#msg').offsetHeight + $('#coach').offsetHeight + $('#totals').offsetHeight + (innerWidth <= 600 ? 52 : 70)
-    + $('.stats').offsetHeight + 14 + (narrow && chart.offsetHeight ? chart.offsetHeight + (innerWidth <= 600 ? 8 : 10) : 0);
+    + $('#nextBoardBtn').offsetHeight + 14 + (narrow && chart.offsetHeight ? chart.offsetHeight + (innerWidth <= 600 ? 8 : 10) : 0);
   partH = Math.floor(Math.max(innerWidth <= 600 ? 12 : 18, Math.min(34, (innerHeight - reserved) / H_PARTS)));
   ch = partH * H_PARTS;
   GUT = innerWidth <= 420 ? 38 : 46;
