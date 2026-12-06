@@ -83,7 +83,7 @@ button { font: inherit; color: inherit; }
 .ghost-btn:hover { border-color: var(--accent); }
 
 .app {
-  display: grid; grid-template-columns: 210px auto 250px; justify-content: center; align-items: start; gap: 28px;
+  display: grid; grid-template-columns: minmax(190px, 330px) auto minmax(220px, 330px); justify-content: center; align-items: start; gap: 28px;
   padding-block: 10px 20px;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
@@ -293,34 +293,35 @@ kbd { font-family: var(--body); font-weight: 700; font-size: 12px; color: var(--
 /* the two 5 by 5 multiplication charts: beside the board on wide screens, side by side above it on narrower ones */
 .side-l { display: flex; justify-content: flex-end; }
 .side-l .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-.chart { display: grid; gap: 6px; width: 100%; max-width: 230px; }
+.chart { display: grid; gap: 8px; width: 100%; max-width: 330px; }
 .charts-row { display: none; }
-.charts-row:not(:empty) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 420px; }
+.charts-row:not(:empty) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 760px; }
 .charts-row .chart { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; max-width: none; }
 .chart .label { display: flex; align-items: center; gap: 6px; }
 .cdot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .cdot.c0 { background: #5EE0F0; } .cdot.c1 { background: #FF8AD8; }
 .chart table { width: 100%; border-collapse: separate; border-spacing: 3px; table-layout: fixed;
-  font-family: var(--display); font-weight: 700; font-size: 15px; text-align: center; font-variant-numeric: tabular-nums; }
-.chart td, .chart th { padding: 3px 0; line-height: 1.3; border-radius: 5px; }
+  font-family: var(--display); font-weight: 700; font-size: clamp(14px, 1.45vw, 21px); text-align: center; font-variant-numeric: tabular-nums; }
+.chart td, .chart th { padding: 0.3em 0; line-height: 1.3; border-radius: 6px; }
 .chart td { background: var(--chip); color: var(--muted); }
 .chart th { color: var(--ink); font-weight: 800; }
 .chart th.corner { color: var(--muted); }
-#chartL th.lit { background: #5EE0F0; color: #0B1220; animation: chartLit 0.6s ease; }
-#chartR th.lit { background: #FF8AD8; color: #0B1220; animation: chartLit 0.6s ease; }
+#chartL th.lit, #chartL td.prod { background: #5EE0F0; color: #0B1220; animation: chartLit 0.6s ease; }
+#chartR th.lit, #chartR td.prod { background: #FF8AD8; color: #0B1220; animation: chartLit 0.6s ease; }
+.chart td.prod { font-weight: 800; box-shadow: 0 0 0 3px #F6B23C; }
 .chart .axis-col { width: 18px; }
 .chart th.axis-h, .chart th.axis-v { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0; }
 .chart th.axis-v span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; }
 @keyframes chartLit { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
-@media (prefers-reduced-motion: reduce) { .chart th.lit { animation: none; } }
-@media (max-width: 860px) { .side-l { display: none; } }
+@media (prefers-reduced-motion: reduce) { .chart th.lit, .chart td.prod { animation: none; } }
+@media (max-width: 860px) { .side-l { display: none; } .chart table { font-size: clamp(11px, 2.3vw, 20px); } }
 @media (max-width: 600px) {
   .charts-row .chart { padding: 5px 7px; gap: 2px; }
   .chart .label { font-size: 10px; }
   .chart .axis-col { width: 12px; }
   .chart th.axis-h, .chart th.axis-v { font-size: 9px; letter-spacing: 0.04em; }
-  .chart table { font-size: 11px; border-spacing: 2px; }
-  .chart td, .chart th { padding: 0; line-height: 15px; }
+  .chart table { font-size: 12px; border-spacing: 2px; }
+  .chart td, .chart th { padding: 0; line-height: 16px; }
   body.tutoring .charts-row { display: none; }
 }
 .matches-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -490,7 +491,7 @@ const LEVELS = [
 ];
 const ROUNDS_PER_LEVEL = 3;
 const H_PARTS = 20;               // board height, in blocks (every part is one block tall)
-const DROP_SPEED = 11;   // parts per second as a pack falls: quick, but slow enough to watch
+const DROP_SPEED = 5.5;   // parts per second as a pack falls: quick, but slow enough to watch
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
@@ -607,6 +608,7 @@ function matched(h) {
   G.score += pts;
   if (G.score > best) { best = G.score; try { localStorage.setItem('fs-best', String(best)); } catch (e) {} }
   G.flash = { h, t: 0 };
+  updateChart();   // light each stack's pack size × packs on its chart
   addFx(`+${pts}`, cw / 2, ch - h * partH - 50, '#FFFFFF', 30, 1.3);
   $('#msg').hidden = true;   // no message bar after a match: the board and Ready to Move On? say it
   const eqv = k => `${frHTML(k.n, k.d)} = ${frHTML(k.n * h / k.d, h)}`;
@@ -968,19 +970,22 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 
 // ---------- the two 5 by 5 multiplication charts, one for each stack ----------
 // down the left side ("Stack"): the stack's pack size, lit when its first pack lands;
-// across the top ("Pack"): 1, 2, 3 ... lit as each pack lands on that stack
+// across the top ("Pack"): the number of packs so far (only the latest is lit);
+// once the stacks match, the product of the two (the stack's height) lights up inside the chart
 const CHARTS = ['#chartL', '#chartR'];
 for (const id of CHARTS) $(id + ' table').innerHTML = '<colgroup><col class="axis-col"><col span="6"></colgroup>'
   + '<tr><th class="axis-v" rowspan="7"><span>Stack</span></th><th></th><th class="axis-h" colspan="5">Pack</th></tr>'
   + '<tr><th class="corner">×</th>' + Array.from({ length: 5 }, (_, c) => `<th class="ctop" data-c="${c + 1}">${c + 1}</th>`).join('') + '</tr>'
   + Array.from({ length: 5 }, (_, r) => `<tr><th class="cleft" data-r="${r + 1}">${r + 1}</th>`
-    + Array.from({ length: 5 }, (_, c) => `<td>${(r + 1) * (c + 1)}</td>`).join('') + '</tr>').join('');
+    + Array.from({ length: 5 }, (_, c) => `<td data-r="${r + 1}" data-c="${c + 1}">${(r + 1) * (c + 1)}</td>`).join('') + '</tr>').join('');
 function updateChart() {
   const lit = (G && G.chart) || {};
   CHARTS.forEach((id, i) => {
     const packs = lit[i] && G.cols ? G.cols[i].count : 0;
     document.querySelectorAll(id + ' .cleft').forEach(th => th.classList.toggle('lit', +th.dataset.r === lit[i]));
-    document.querySelectorAll(id + ' .ctop').forEach(th => th.classList.toggle('lit', +th.dataset.c <= packs));
+    document.querySelectorAll(id + ' .ctop').forEach(th => th.classList.toggle('lit', +th.dataset.c === packs));
+    const done = !!(G && G.flash);
+    document.querySelectorAll(id + ' td').forEach(td => td.classList.toggle('prod', done && +td.dataset.r === lit[i] && +td.dataset.c === packs));
   });
 }
 
