@@ -273,13 +273,25 @@ body.tutoring .next-board { display: none; }
   .rotate .ic { font-size: 48px; line-height: 1; }
 }
 /* the pop-up between the Stack stage (plain packs) and the boards with X's */
-.stage-card { max-width: 400px; justify-items: center; text-align: center; border: 3px solid #F6B23C; }
-.stage-tag { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #B7790F; background: #FFF3D6; border-radius: 99px; padding: 4px 12px; }
-.stage-card p { color: var(--ink); font-size: 16px; }
-.stage-pic { display: flex; align-items: center; gap: 16px; }
-.stage-eq { font-family: var(--display); font-weight: 700; font-size: 18px; display: flex; align-items: center; gap: 8px; color: var(--ink); text-align: left; }
-.stage-fr { display: inline-flex; flex-direction: column; align-items: center; font-weight: 800; font-size: 24px; line-height: 1; color: #B7790F; }
-.stage-fr span:first-child { border-bottom: 3px solid currentColor; padding: 0 4px 2px; }
+.stage-card { max-width: 400px; justify-items: center; text-align: center; border: 3px solid #F6B23C; gap: 14px; }
+.stage-card h2 { font-size: 32px; }
+.stage-tag { font-size: 14px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: #A65F00; background: #FFF3D6; border-radius: 99px; padding: 4px 14px; }
+.stage-pic { display: flex; align-items: center; gap: 18px; }
+.stage-frac { display: grid; justify-items: center; gap: 4px; font-family: var(--display); }
+.sf-row { display: flex; align-items: baseline; gap: 6px; }
+.sf-row b { font-size: 40px; line-height: 1; }
+.sf-row span { font-size: 18px; font-weight: 800; }
+.sf-bar { width: 100%; min-width: 96px; height: 4px; border-radius: 2px; background: var(--ink); }
+.c-top { color: #A65F00; } .c-bot { color: #1F63C6; }
+.stage-rows { display: grid; gap: 10px; justify-items: start; }
+.srow { display: flex; align-items: center; gap: 10px; font-family: var(--body); font-size: 21px; font-weight: 700; color: var(--ink); }
+.sico { width: 30px; height: 30px; flex: none; border: 2.5px solid #161B27; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; }
+.sico.sx { background: #F6B23C; color: #161B27; } .sico.sb { background: #56A8F2; }
+.srow { white-space: nowrap; }
+@media (max-width: 420px) { .srow { font-size: 18px; gap: 8px; } .sico { width: 26px; height: 26px; font-size: 17px; } .stage-card h2 { font-size: 28px; } }
+.stage-actions { justify-content: center; }
+.stage-actions .primary { font-size: 22px; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c-top { color: #F6B23C; } :root:not([data-theme="light"]) .c-bot { color: #6EA4FF; } }
 /* the two 5 by 5 multiplication charts: at the bottom beside the board on wide screens, side by side under it on narrower ones */
 /* wide screens: each chart sits at the bottom of its side, level with the base of the stacks */
 .side-l, .side-r { display: flex; flex-direction: column; align-self: stretch; gap: 14px; }
@@ -435,17 +447,33 @@ body.tutoring .next-board { display: none; }
     </div>
   </div>
 
+  <!-- the move to packs with X's: one new idea, few words, the picture and the numbers side by side (same colors), and read aloud on request -->
   <div class="card stage-card" id="stagePanel" role="dialog" aria-labelledby="stageTitle" hidden>
-    <div class="stage-tag">New stage</div>
-    <h2 id="stageTitle">Now the packs have X's!</h2>
-    <div class="stage-pic" aria-hidden="true">
-      <svg viewBox="0 0 64 96" width="64" height="96"><g stroke="#161B27" stroke-width="2.5">
-        <rect x="4" y="4" width="56" height="28" fill="#F6B23C"/><rect x="4" y="32" width="56" height="28" fill="#56A8F2"/><rect x="4" y="60" width="56" height="32" fill="#F2735A"/></g>
-        <g stroke="#161B27" stroke-width="3" stroke-linecap="round"><path d="M22 10L42 26M42 10L22 26"/><path d="M22 38L42 54M42 38L22 54"/></g></svg>
-      <div class="stage-eq"><b>2</b> X's out of <b>3</b> blocks <span class="stage-fr"><span>2</span><span>3</span></span></div>
+    <div class="stage-tag">New!</div>
+    <h2 id="stageTitle">Now packs have X's!</h2>
+    <div class="stage-pic">
+      <svg viewBox="0 0 150 120" width="150" height="120" aria-hidden="true">
+        <g stroke="#161B27" stroke-width="2.5"><rect x="45" y="6" width="60" height="34" fill="#F6B23C"/><rect x="45" y="40" width="60" height="34" fill="#56A8F2"/><rect x="45" y="74" width="60" height="40" fill="#F2735A"/></g>
+        <g stroke="#161B27" stroke-width="3.5" stroke-linecap="round"><path d="M63 13L87 33M87 13L63 33"/><path d="M63 47L87 67M87 47L63 67"/></g>
+        <path d="M38 8H32V72H38" fill="none" stroke="#A65F00" stroke-width="4" stroke-linejoin="round"/>
+        <text x="17" y="48" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="30" fill="#A65F00">2</text>
+        <path d="M112 8H118V112H112" fill="none" stroke="#1F63C6" stroke-width="4" stroke-linejoin="round"/>
+        <text x="134" y="68" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="30" fill="#1F63C6">3</text>
+      </svg>
+      <div class="stage-frac" role="img" aria-label="2 X's over 3 blocks: 2 thirds">
+        <div class="sf-row"><b class="c-top">2</b><span class="c-top">X's</span></div>
+        <div class="sf-bar"></div>
+        <div class="sf-row"><b class="c-bot">3</b><span class="c-bot">blocks</span></div>
+      </div>
     </div>
-    <p>Some blocks in each pack now have an <b>X</b>. The X's are the <b>top number</b> of the pack's fraction. Keep stacking on the <b>SHORTER</b> stack!</p>
-    <div class="actions"><button class="primary" id="stageGo" type="button">Let's Go!</button></div>
+    <div class="stage-rows">
+      <div class="srow"><span class="sico sx" aria-hidden="true">✕</span>Count the X's <span aria-hidden="true">→</span> <b class="c-top">top</b></div>
+      <div class="srow"><span class="sico sb" aria-hidden="true"></span>Count the blocks <span aria-hidden="true">→</span> <b class="c-bot">bottom</b></div>
+    </div>
+    <div class="actions stage-actions">
+      <button class="primary" id="stageGo" type="button">Let's Go!</button>
+      <button class="secondary" id="stageSay" type="button">🔊 Read to me</button>
+    </div>
   </div>
   <div class="card" id="pausePanel" role="dialog" aria-labelledby="pauseTitle" hidden>
     <h2 id="pauseTitle">Paused</h2>
@@ -783,7 +811,16 @@ function nextRound() {
   // the first board with X's: say so before it starts (the packs wait to fall until the player is ready)
   if (G.round === STACK_ROUNDS + 1) { G.paused = true; showPanel('stage'); }
 }
-$('#stageGo').addEventListener('click', resumeView);
+$('#stageGo').addEventListener('click', () => { if (window.speechSynthesis) speechSynthesis.cancel(); resumeView(); });
+// read the pop-up aloud for students who are still learning to read (hidden where the device cannot speak)
+const STAGE_SAY = "Now packs have X's! Count the X's. That is the top number. Count all the blocks. That is the bottom number. "
+  + "This pack has 2 X's and 3 blocks. That is 2 thirds.";
+if (!('speechSynthesis' in window)) $('#stageSay').hidden = true;
+$('#stageSay').addEventListener('click', () => {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(STAGE_SAY); u.rate = 0.85;
+  speechSynthesis.speak(u);
+});
 
 function update(dt) {
   if (!G || G.paused) return;
