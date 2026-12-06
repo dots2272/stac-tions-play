@@ -112,6 +112,13 @@ body.tutoring .next-board { display: none; }
 .fr span:first-child { border-bottom: 2px solid currentColor; padding: 0 2px 1px; }
 .fr span:last-child { padding-top: 1px; }
 
+.fill-in { position: absolute; z-index: 3; box-sizing: border-box; padding: 0; text-align: center; font-family: var(--display); font-weight: 800;
+  color: #FFFFFF; background: #1F2738; border: 3px solid #F6B23C; border-radius: 8px; outline: none; animation: fillPulse 1.2s ease-in-out infinite; }
+.fill-in:focus { border-color: #FFFFFF; box-shadow: 0 0 0 3px #F6B23C; }
+.fill-in.bad { border-color: #FF5A4E; animation: fillShake 0.35s ease; }
+@keyframes fillPulse { 50% { box-shadow: 0 0 0 4px rgba(246,178,60,0.55); } }
+@keyframes fillShake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+@media (prefers-reduced-motion: reduce) { .fill-in { animation: none; } }
 .boardwrap { position: relative; border: 4px solid var(--board-frame); border-radius: 12px; background: var(--board-frame); box-shadow: 0 10px 30px rgba(10, 16, 30, .25); }
 #board { display: block; touch-action: none; border-radius: 8px; cursor: pointer; }
 .totals { display: grid; grid-template-columns: 1fr 1fr; font-weight: 700; color: var(--muted); font-size: 14px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -379,6 +386,8 @@ body.tutoring .next-board { display: none; }
       </div>
     </div>
     <div class="boardwrap"><canvas id="board" aria-label="Game board with two columns"></canvas>
+      <input class="fill-in" id="fill0" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Left stack: how many X's?" hidden>
+      <input class="fill-in" id="fill1" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Right stack: how many X's?" hidden>
     </div>
     <div class="totals" id="totals">
       <div><b id="t0">0 parts</b><span class="packs" id="p0"></span></div>
@@ -497,6 +506,9 @@ const NAMES = { 2: 'halves', 3: 'thirds', 4: 'fourths', 5: 'fifths', 6: 'sixths'
 const ALL_D = [2, 3, 4, 5];
 // the Stack stage: the first rounds use plain stacks (no X's), to learn to read stacks before fractions
 const STACK_ROUNDS = 5;
+// then boards with X's: the first X_SAMPLES count the X's for the player; after that the player types each stack's
+// X count into the box above it. The add/subtract pop-up waits until X_BEFORE_POPUP boards with X's are done.
+const X_SAMPLES = 2, X_BEFORE_POPUP = 5;
 const LEVELS = [
   { d: [2, 3, 4, 6], cap: 6, nOne: true, name: 'Halves, thirds, fourths, sixths' },
   { d: [2, 3, 4, 5, 6], cap: 12, nOne: true, name: 'Up to fifths and sixths' },
@@ -558,6 +570,7 @@ function newRound(same) {
   G.par = L / G.kinds[0].d + L / G.kinds[1].d;
   // every round opens with one pack falling into each column (left, then right); each lights its size on its column's chart
   G.cols = [{ count: 0 }, { count: 0 }]; G.intro = [0, 1]; G.chart = {};
+  G.fill = null; hideFill();
   G.drops = 0; G.mistakes = 0; G.warned = false; G.shake = null; G.combined = {}; G.simpStep = {}; G.picOp = null; G.revealed = {}; G.active = null; G.wait = 0.6; G.done = false; G.flash = null; G.toPanel = null;
   showRound(false);
   const [k0, k1] = G.kinds;
@@ -567,6 +580,9 @@ function newRound(same) {
 }
 // a round of plain stacks (the Stack stage): no X's, and no adding or subtracting at the match
 const plainRound = () => G.kinds[0].n === 0;
+const xBoard = () => G.round - STACK_ROUNDS;   // 1 for the first board with X's
+const fillRound = () => !plainRound() && !G.tut && xBoard() > X_SAMPLES;
+const popupRound = () => !plainRound() && !G.tut && xBoard() > X_BEFORE_POPUP;
 function newGame() {
   showCoach(false);
   G = { score: 0, level: 1, round: 1, cols: [{ count: 0 }, { count: 0 }], kinds: null, active: null,
@@ -625,9 +641,13 @@ function matched(h) {
   addFx(`+${pts}`, cw / 2, ch - h * partH - 50, '#FFFFFF', 30, 1.3);
   $('#msg').style.visibility = 'hidden';   // no message after a match (its space is kept, so the board does not jump)
   renderResult();
-  // a Stack-stage board shows "Next board" once the charts light up; a board with X's opens the add/subtract pop-up
-  // (which has its own "Next board" button) once the X's are counted
-  G.toPanel = plainRound() ? 1.2 : reduceMotion ? 1.3 : countTimes()[1].xDone + 0.8;
+  // what comes next: a Stack-stage board shows "Next board" once the charts light up; a sample board counts the X's,
+  // then shows "Next board"; a fill-in board waits for the player to type each stack's X count (see showFill)
+  G.fill = null;
+  if (fillRound()) {
+    G.fill = { ans: G.kinds.map(k => k.n * h / k.d), box: [{ blank: true }, { blank: true }], shown: false };
+    G.toPanel = null;
+  } else G.toPanel = plainRound() ? 1.2 : reduceMotion ? 1.3 : countTimes()[1].xDone + 0.8;
   if (G.tut) { G.toPanel = null; tutStep(5); }   // the tutorial ends at the match, with no pop-up
   updateHUD();
 }
@@ -828,7 +848,8 @@ function update(dt) {
   G.fx = G.fx.filter(f => f.t < f.dur);
   if (G.flash) G.flash.t += dt;
   if (G.done) {
-    if (G.toPanel != null) { G.toPanel -= dt; if (G.toPanel <= 0) { G.toPanel = null; G.flash && plainRound() ? showNextBoard(true) : showRound(true); } }
+    if (G.toPanel != null) { G.toPanel -= dt; if (G.toPanel <= 0) { G.toPanel = null; G.flash && !popupRound() ? showNextBoard(true) : showRound(true); } }
+    if (G.fill && !G.fill.shown && G.flash && G.flash.t >= 0.6) showFill();
     return;
   }
   if (G.shake) { G.shake.t -= dt; if (G.shake.t <= 0) G.shake = null; }
@@ -927,6 +948,55 @@ document.querySelectorAll('.combine-work').forEach(row => {
   row.querySelector('button').addEventListener('click', () => checkCombine(row.dataset.op));
   row.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); checkCombine(row.dataset.op); } });
 });
+// ---------- fill-in boards: the player types how many X's each stack has (the new top number) ----------
+function showFill() {
+  G.fill.shown = true;
+  const m = $('#msg'); m.style.visibility = '';
+  say("Count the X's. Type the number.", '');
+  [0, 1].forEach(i => { const el = $('#fill' + i); el.value = ''; el.classList.remove('bad'); el.hidden = false; });
+  setTimeout(() => $('#fill0').focus({ preventScroll: true }), 0);
+}
+function hideFill() { [0, 1].forEach(i => { const el = $('#fill' + i); el.hidden = true; el.blur(); }); }
+// keep each input exactly over its slot in the box above the cap
+function placeFill() {
+  if (!G || !G.fill || !G.fill.shown) return;
+  [0, 1].forEach(i => {
+    const el = $('#fill' + i), sl = G.fill.box[i].slot;
+    if (!sl || G.fill.box[i].ok) { el.hidden = true; return; }
+    el.hidden = false;
+    Object.assign(el.style, { left: sl.x + 'px', top: sl.y + 'px', width: sl.w + 'px', height: sl.h + 'px', fontSize: Math.round(sl.fs * 0.95) + 'px' });
+  });
+}
+function checkFill(i) {
+  const f = G.fill, el = $('#fill' + i);
+  if (!f || f.box[i].ok || el.value === '') return;
+  const side = i ? 'right' : 'left';
+  if (+el.value !== f.ans[i]) {
+    el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad');
+    say(`Try again. Count the X's in the <b>${side}</b> stack.`, 'bad');
+    el.select();
+    return;
+  }
+  f.box[i] = { ok: true };
+  el.hidden = true;
+  const other = f.box[1 - i];
+  if (!other.ok) { say(`Yes! Now the <b>${i ? 'left' : 'right'}</b> stack.`, 'good'); $('#fill' + (1 - i)).focus({ preventScroll: true }); return; }
+  say('Great counting!', 'good');
+  G.toPanel = 0.9;   // then "Next board", or the add/subtract pop-up once those boards have started
+}
+[0, 1].forEach(i => {
+  const el = $('#fill' + i);
+  el.addEventListener('input', () => {
+    el.value = el.value.replace(/[^0-9]/g, '');
+    clearTimeout(el._t);
+    if (!G.fill) return;
+    // check as soon as enough digits are typed, or after a short pause
+    if (el.value.length >= String(G.fill.ans[i]).length) checkFill(i);
+    else if (el.value) el._t = setTimeout(() => checkFill(i), 1500);
+  });
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(el._t); checkFill(i); } e.stopPropagation(); });
+});
+
 // "Next board": at the bottom of the board, once a Stack-stage board is complete
 function showNextBoard(on) {
   const b = $('#nextBoardBtn');
@@ -1180,8 +1250,10 @@ function drawCount(x, y, n, color, r = 11) {
   ctx.restore();
 }
 // the box above the cap: n/d = n'/h, drawn as large as the column allows
-function drawEquiv(cx, capTop, capBottom, k, h, maxW, glow = 0) {
-  const toks = [{ f: [String(k.n), String(k.d)], col: '#FFFFFF' }, { t: '=' }, { f: [String(k.n * h / k.d), String(h)], col: '#F6B23C' }];
+function drawEquiv(cx, capTop, capBottom, k, h, maxW, glow = 0, fill = null) {
+  // fill: { blank, ok } — a box for the player to type the new top number into (blank), or their right answer (ok)
+  const toks = [{ f: [String(k.n), String(k.d)], col: '#FFFFFF' }, { t: '=' },
+    { f: [fill && fill.blank ? '00' : String(k.n * h / k.d), String(h)], col: fill && fill.ok ? '#4FD39C' : '#F6B23C', blank: fill && fill.blank }];
   let fs = 30, widths = [], total = 0;
   for (;;) {
     ctx.font = `800 ${fs}px ${FONT}`;
@@ -1204,7 +1276,14 @@ function drawEquiv(cx, capTop, capBottom, k, h, maxW, glow = 0) {
   x += 9;
   toks.forEach((t, n) => {
     const mid = x + widths[n] / 2;
-    if (t.f) {
+    if (t.blank) {
+      // an empty slot for the top number; the input box sits right on top of it
+      const w = widths[n] - 4, bh2 = fs * 1.15, y0 = cy - fs * 0.62 - bh2 / 2 - 1;
+      rr(ctx, mid - w / 2, y0, w, bh2, 6); ctx.fillStyle = '#1F2738'; ctx.fill();
+      fill.slot = { x: mid - w / 2, y: y0, w, h: bh2, fs };
+      ctx.fillStyle = t.col; ctx.fillText(t.f[1], mid, cy + fs * 0.66 + 1);
+      ctx.fillRect(x + 3, cy - lw / 2, widths[n] - 6, lw);
+    } else if (t.f) {
       ctx.fillStyle = t.col;
       ctx.fillText(t.f[0], mid, cy - fs * 0.62 + 1); ctx.fillText(t.f[1], mid, cy + fs * 0.66 + 1);
       ctx.fillRect(x + 3, cy - lw / 2, widths[n] - 6, lw);
@@ -1276,7 +1355,7 @@ function draw() {
   if (!G || !G.kinds) return;
   const pad = Math.max(14, colW * 0.14), pw = colW - pad * 2;
   const fl = G.flash, fk = fl ? Math.min(1, fl.t / 1.2) : 0;
-  const ct = fl && !plainRound() ? countTimes() : null;   // no counting in the Stack stage
+  const ct = fl && !plainRound() && !G.fill ? countTimes() : null;   // no counting in the Stack stage or on fill-in boards
   for (let i = 0; i < 2; i++) {
     const k = G.kinds[i];
     for (let j = 0; j < G.cols[i].count; j++) {
@@ -1315,7 +1394,7 @@ function draw() {
     if (drop >= 1 && fl.t >= shown) {
       const glow = reduceMotion ? 0 : Math.max(0, 1 - (fl.t - shown) / 1.2);
       if (plainRound()) drawHeightBox(cw / 2, y - capH, y, fl.h, colW * 2 - 8, glow);
-      else for (let i = 0; i < 2; i++) drawEquiv(colX(i) + colW / 2, y - capH, y, G.kinds[i], fl.h, colW - 4, glow);
+      else for (let i = 0; i < 2; i++) drawEquiv(colX(i) + colW / 2, y - capH, y, G.kinds[i], fl.h, colW - 4, glow, G.fill ? G.fill.box[i] : null);
     }
     ctx.restore();
   }
@@ -1358,7 +1437,7 @@ function draw() {
 let last = performance.now();
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
-  update(dt); draw(); drawMini();
+  update(dt); draw(); drawMini(); placeFill();
   requestAnimationFrame(frame);
 }
 
