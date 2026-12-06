@@ -108,6 +108,8 @@ button { font: inherit; color: inherit; }
   text-align: center; font-weight: 700; font-size: 16px; padding: 4px 12px; border-radius: 12px;
   background: var(--panel); border: 1px solid var(--line); color: var(--muted);
 }
+/* shown in the message bar's place once a Stack-stage board is complete (same height, so the board does not move) */
+.next-board { width: 100%; max-width: 420px; height: 46px; padding: 0 18px; font-size: 21px; animation: readyIn 0.4s ease both; }
 .msg.good { color: var(--good); border-color: color-mix(in srgb, var(--good) 45%, var(--line)); }
 .msg.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, var(--line)); }
 .fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; line-height: 1; font-size: 0.82em; margin: 0 2px; font-variant-numeric: tabular-nums; }
@@ -259,6 +261,7 @@ button { font: inherit; color: inherit; }
   .app { padding-block: 6px 10px; gap: 10px; }
   .stage { gap: 8px; }
   .msg { min-height: 40px; font-size: 15px; }
+  .next-board { height: 40px; font-size: 19px; }
   .totals { font-size: 15px; }
   .stats { grid-template-columns: repeat(4, auto); padding: 8px 12px; gap: 6px; }
   .stats .label { font-size: 10px; letter-spacing: 0.06em; }
@@ -348,6 +351,7 @@ button { font: inherit; color: inherit; }
   </aside>
   <section class="stage">
     <div class="msg" id="msg" role="status" aria-live="polite">Build both columns to the same height.</div>
+    <button type="button" class="primary next-board" id="nextBoardBtn" hidden>Next board</button>
     <div class="coach" id="coach" role="status" aria-live="polite" hidden>
       <div class="coach-step" id="coachStep"></div>
       <div class="coach-text" id="coachText"></div>
@@ -427,7 +431,7 @@ button { font: inherit; color: inherit; }
         <p id="combineMsg" aria-live="polite"></p>
       </div>
         <div class="actions">
-          <button class="primary" id="nextBtn" type="button">Next round</button>
+          <button class="primary" id="nextBtn" type="button">Next board</button>
           <button class="primary" id="retryBtn" type="button">Try again</button>
         </div>
       </div>
@@ -531,7 +535,7 @@ function newRound(same) {
   showRound(false);
   const [k0, k1] = G.kinds;
   say('Here come the packs!', '');
-  $('#msg').hidden = !$('#coach').hidden; $('#msg').style.visibility = '';
+  $('#msg').hidden = !$('#coach').hidden; $('#msg').style.visibility = ''; showNextBoard(false);
   updateHUD(); updateChart();
 }
 // a round of plain stacks (the Stack stage): no X's, and no adding or subtracting at the match
@@ -594,9 +598,9 @@ function matched(h) {
   addFx(`+${pts}`, cw / 2, ch - h * partH - 50, '#FFFFFF', 30, 1.3);
   $('#msg').style.visibility = 'hidden';   // no message after a match (its space is kept, so the board does not jump)
   renderResult();
-  // what comes next happens on its own: a Stack-stage round moves on after a few seconds to look at the charts;
-  // a round with X's opens the add/subtract pop-up once the X's are counted
-  G.toPanel = plainRound() ? 4 : reduceMotion ? 1.3 : countTimes()[1].xDone + 0.8;
+  // a Stack-stage board shows "Next board" once the charts light up; a board with X's opens the add/subtract pop-up
+  // (which has its own "Next board" button) once the X's are counted
+  G.toPanel = plainRound() ? 1.2 : reduceMotion ? 1.3 : countTimes()[1].xDone + 0.8;
   if (G.tut) { G.toPanel = null; tutStep(5); }   // the tutorial ends at the match, with no pop-up
   updateHUD();
 }
@@ -785,7 +789,7 @@ function update(dt) {
   G.fx = G.fx.filter(f => f.t < f.dur);
   if (G.flash) G.flash.t += dt;
   if (G.done) {
-    if (G.toPanel != null) { G.toPanel -= dt; if (G.toPanel <= 0) { G.toPanel = null; G.flash && plainRound() ? nextRound() : showRound(true); } }
+    if (G.toPanel != null) { G.toPanel -= dt; if (G.toPanel <= 0) { G.toPanel = null; G.flash && plainRound() ? showNextBoard(true) : showRound(true); } }
     return;
   }
   if (G.shake) { G.shake.t -= dt; if (G.shake.t <= 0) G.shake = null; }
@@ -821,6 +825,10 @@ function reject(t) {
 
 addEventListener('keydown', e => {
   const k = e.key;
+  if (!$('#nextBoardBtn').hidden && $('#modal').hidden) {
+    if (k === 'Enter' || k === ' ') { e.preventDefault(); $('#nextBoardBtn').click(); }
+    return;
+  }
   if (G && G.done && !$('#roundBox').hidden) {
     if (['INPUT', 'BUTTON'].includes(document.activeElement?.tagName)) return;   // let the answer boxes and buttons work
     if ((k === 'Enter' || k === ' ') && !$('#nextBtn').hidden) { e.preventDefault(); $('#nextBtn').click(); }
@@ -869,6 +877,12 @@ document.querySelectorAll('.combine-work').forEach(row => {
   row.querySelector('button').addEventListener('click', () => checkCombine(row.dataset.op));
   row.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); checkCombine(row.dataset.op); } });
 });
+// "Next board": takes the message bar's place when a Stack-stage board is complete
+function showNextBoard(on) {
+  $('#nextBoardBtn').hidden = !on;
+  if (on) { $('#msg').hidden = true; setTimeout(() => $('#nextBoardBtn').focus({ preventScroll: true }), 0); }
+}
+$('#nextBoardBtn').addEventListener('click', nextRound);
 function pause() {
   if (!G || G.done || G.demo || G.paused) return;
   G.paused = true; showPanel('pause');
