@@ -288,6 +288,9 @@ body.tutoring .next-board { display: none; }
 .srow { white-space: nowrap; }
 @media (max-width: 420px) { .srow { font-size: 18px; gap: 8px; } .sico { width: 26px; height: 26px; font-size: 17px; } .stage-card h2 { font-size: 28px; } }
 .stage-actions { justify-content: center; }
+.sico.sdone { background: #2FA66A; color: #FFFFFF; }
+.stage-tag.done { color: #1D7A4B; background: #DDF5E8; }
+.sf-row .sf-name { font-size: 17px; }
 .tiles-arrow { font-size: 34px; font-weight: 800; color: var(--muted); }
 .tile-demo { display: grid; justify-items: center; gap: 4px; padding: 10px 22px; border-radius: 12px; background: #F7F9FD; border: 5px solid #5EE0F0;
   box-shadow: 0 0 0 2px #161B27; font-family: var(--display); }
@@ -451,6 +454,31 @@ body.tutoring .next-board { display: none; }
     </div>
   </div>
 
+  <!-- the end of the Stack stage: what they just learned (denominator) and what comes next (numerator), on one labeled fraction -->
+  <div class="card stage-card" id="denomPanel" role="dialog" aria-labelledby="denomTitle" hidden>
+    <div class="stage-tag done">Stage 1 done!</div>
+    <h2 id="denomTitle">You know denominators!</h2>
+    <div class="stage-pic">
+      <svg viewBox="0 0 110 120" width="92" height="100" aria-hidden="true">
+        <g stroke="#161B27" stroke-width="2.5" fill="#56A8F2"><rect x="14" y="6" width="56" height="36"/><rect x="14" y="42" width="56" height="36"/><rect x="14" y="78" width="56" height="36"/></g>
+        <path d="M77 8H83V112H77" fill="none" stroke="#1F63C6" stroke-width="4" stroke-linejoin="round"/>
+        <text x="99" y="70" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="30" fill="#1F63C6">3</text>
+      </svg>
+      <div class="stage-frac" role="img" aria-label="a fraction: the top number, the numerator, is next; the bottom number, 3, is the denominator">
+        <div class="sf-row"><b class="c-top">?</b><span class="c-top sf-name">numerator</span></div>
+        <div class="sf-bar"></div>
+        <div class="sf-row"><b class="c-bot">3</b><span class="c-bot sf-name">denominator</span></div>
+      </div>
+    </div>
+    <div class="stage-rows">
+      <div class="srow"><span class="sico sdone" aria-hidden="true">✓</span><span>You found the <b class="c-bot">denominator</b></span></div>
+      <div class="srow"><span class="sico sx" aria-hidden="true">✕</span><span>Next: the <b class="c-top">numerator</b></span></div>
+    </div>
+    <div class="actions stage-actions">
+      <button class="primary" id="denomGo" type="button">Next</button>
+      <button class="secondary" id="denomSay" type="button">🔊 Read to me</button>
+    </div>
+  </div>
   <!-- the move to packs with X's: one new idea, few words, the picture and the numbers side by side (same colors), and read aloud on request -->
   <div class="card stage-card" id="stagePanel" role="dialog" aria-labelledby="stageTitle" hidden>
     <div class="stage-tag">New!</div>
@@ -851,7 +879,8 @@ function nextRound() {
   } else G.round++;
   newRound(false); resumeView();
   // the first board with X's: say so before it starts (the packs wait to fall until the player is ready)
-  if (G.round === STACK_ROUNDS + 1) { G.paused = true; showPanel('stage'); }
+  // first a look back (denominator, done) and ahead (numerator, next), then the X's pop-up
+  if (G.round === STACK_ROUNDS + 1) { G.paused = true; showPanel('denom'); }
   // the switch to number tiles, the same way
   if (toTiles) { G.paused = true; showPanel('tiles'); }
 }
@@ -862,6 +891,15 @@ if (!('speechSynthesis' in window)) $('#tilesSay').hidden = true;
 $('#tilesSay').addEventListener('click', () => {
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(TILES_SAY); u.rate = 0.85;
+  speechSynthesis.speak(u);
+});
+$('#denomGo').addEventListener('click', () => { if (window.speechSynthesis) speechSynthesis.cancel(); showPanel('stage'); });
+const DENOM_SAY = 'Great job! You finished stage 1. Same height means same denominator. '
+  + 'The denominator is the bottom number. It tells how many blocks. Next, you will learn the numerator. That is the top number.';
+if (!('speechSynthesis' in window)) $('#denomSay').hidden = true;
+$('#denomSay').addEventListener('click', () => {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(DENOM_SAY); u.rate = 0.85;
   speechSynthesis.speak(u);
 });
 $('#stageGo').addEventListener('click', () => { if (window.speechSynthesis) speechSynthesis.cancel(); resumeView(); });
@@ -961,9 +999,10 @@ function showPanel(which) {
   $('#startPanel').hidden = which !== 'start';
   $('#pausePanel').hidden = which !== 'pause';
   $('#roundBox').hidden = which !== 'round';
+  $('#denomPanel').hidden = which !== 'denom';
   $('#stagePanel').hidden = which !== 'stage';
   $('#tilesPanel').hidden = which !== 'tiles';
-  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', stage: '#stageGo', tiles: '#tilesGo' }[which];
+  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', denom: '#denomGo', stage: '#stageGo', tiles: '#tilesGo' }[which];
   if (focusEl) setTimeout(() => $(focusEl).focus(), 0);
 }
 // the problems now live in the pop-up, so there is nothing to position on the board
