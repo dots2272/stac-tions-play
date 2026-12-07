@@ -298,6 +298,11 @@ body.tutoring .next-board { display: none; }
 .srow { white-space: nowrap; }
 @media (max-width: 420px) { .srow { font-size: 18px; gap: 8px; } .sico { width: 26px; height: 26px; font-size: 17px; } .stage-card h2 { font-size: 28px; } }
 .stage-actions { justify-content: center; }
+.tiles-arrow { font-size: 34px; font-weight: 800; color: var(--muted); }
+.tile-demo { display: grid; justify-items: center; gap: 4px; padding: 10px 22px; border-radius: 12px; background: #F7F9FD; border: 5px solid #5EE0F0;
+  box-shadow: 0 0 0 2px #161B27; font-family: var(--display); }
+.tile-demo b { font-size: 36px; line-height: 1; }
+.tile-demo .sf-bar { min-width: 44px; background: #161B27; }
 .stage-actions .primary { font-size: 22px; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .c-top { color: #F6B23C; } :root:not([data-theme="light"]) .c-bot { color: #6EA4FF; } }
 /* the two 5 by 5 multiplication charts: at the bottom beside the board on wide screens, side by side under it on narrower ones */
@@ -484,6 +489,26 @@ body.tutoring .next-board { display: none; }
       <button class="secondary" id="stageSay" type="button">🔊 Read to me</button>
     </div>
   </div>
+  <!-- the move to number tiles: the same pack, then the same pack as a tile; few words, read aloud on request -->
+  <div class="card stage-card" id="tilesPanel" role="dialog" aria-labelledby="tilesTitle" hidden>
+    <div class="stage-tag">New!</div>
+    <h2 id="tilesTitle">Now packs are number tiles!</h2>
+    <div class="stage-pic">
+      <svg viewBox="0 0 64 96" width="56" height="84" aria-hidden="true"><g stroke="#161B27" stroke-width="2.5">
+        <rect x="4" y="4" width="56" height="28" fill="#F6B23C"/><rect x="4" y="32" width="56" height="28" fill="#56A8F2"/><rect x="4" y="60" width="56" height="32" fill="#F2735A"/></g>
+        <g stroke="#161B27" stroke-width="3" stroke-linecap="round"><path d="M22 10L42 26M42 10L22 26"/><path d="M22 38L42 54M42 38L22 54"/></g></svg>
+      <span class="tiles-arrow" aria-hidden="true">→</span>
+      <div class="tile-demo" role="img" aria-label="a tile showing 2 over 3"><b class="c-top">2</b><span class="sf-bar"></span><b class="c-bot">3</b></div>
+    </div>
+    <div class="stage-rows">
+      <div class="srow"><b class="c-top">Top</b>&nbsp;= the X's</div>
+      <div class="srow"><b class="c-bot">Bottom</b>&nbsp;= how tall</div>
+    </div>
+    <div class="actions stage-actions">
+      <button class="primary" id="tilesGo" type="button">Let's Go!</button>
+      <button class="secondary" id="tilesSay" type="button">🔊 Read to me</button>
+    </div>
+  </div>
   <div class="card" id="pausePanel" role="dialog" aria-labelledby="pauseTitle" hidden>
     <h2 id="pauseTitle">Paused</h2>
     <div class="actions">
@@ -509,6 +534,10 @@ const STACK_ROUNDS = 5;
 // then boards with X's: the first X_SAMPLES count the X's for the player; after that the player types each stack's
 // X count into the box above it. The add/subtract pop-up waits until X_BEFORE_POPUP boards with X's are done.
 const X_SAMPLES = 2, X_BEFORE_POPUP = 5;
+// after TILE_STREAK boards with X's in a row where every typed answer was right the first time, the packs turn into
+// number tiles: every tile is the same size on the board (TILE_ROWS rows) and shows only its fraction, like 1/2;
+// its "height" is still its bottom number, so the stacks are compared and matched by adding numbers
+const TILE_STREAK = 5, TILE_ROWS = 3;
 const LEVELS = [
   { d: [2, 3, 4, 6], cap: 6, nOne: true, name: 'Halves, thirds, fourths, sixths' },
   { d: [2, 3, 4, 5, 6], cap: 12, nOne: true, name: 'Up to fifths and sixths' },
@@ -538,7 +567,10 @@ try { best = +localStorage.getItem('fs-best') || 0; } catch (e) {}
 // ---------- game state ----------
 let G = null;
 const colH = i => G.cols[i].count * G.kinds[i].d;     // column height in parts
-const fits = i => colH(i) + G.kinds[i].d <= H_PARTS;
+const tileRound = () => !!(G && G.tiles && G.kinds && !plainRound());
+const packRows = i => tileRound() ? TILE_ROWS : G.kinds[i].d;   // how tall a pack (or tile) is drawn, in board rows
+const visH = i => G.cols[i].count * packRows(i);                // how tall a stack is drawn, in board rows
+const fits = i => colH(i) + G.kinds[i].d <= H_PARTS && visH(i) + packRows(i) <= H_PARTS;
 
 function levelInfo() {
   if (S.mode === 'practice') return { d: S.denoms, cap: H_PARTS, nOne: false };
@@ -572,7 +604,7 @@ function newRound(same) {
   G.par = L / G.kinds[0].d + L / G.kinds[1].d;
   // every round opens with one pack falling into each column (left, then right); each lights its size on its column's chart
   G.cols = [{ count: 0 }, { count: 0 }]; G.intro = [0, 1]; G.chart = {};
-  G.fill = null; hideFill();
+  G.fill = null; hideFill(); G.miss = false;
   G.drops = 0; G.mistakes = 0; G.warned = false; G.shake = null; G.combined = {}; G.simpStep = {}; G.picOp = null; G.revealed = {}; G.active = null; G.wait = 0.6; G.done = false; G.flash = null; G.toPanel = null;
   showRound(false);
   const [k0, k1] = G.kinds;
@@ -604,8 +636,8 @@ function demoGame() {
 // a stack only appears when the player presses the shorter column, and then falls onto it
 function spawnAt(col) {
   if (!fits(col)) return outOfRoom();
-  G.active = { col, y: H_PARTS - G.kinds[col].d };
-  if (reduceMotion) { G.active.y = colH(col); land(); }
+  G.active = { col, y: H_PARTS - packRows(col) };
+  if (reduceMotion) { G.active.y = visH(col); land(); }
 }
 
 function land() {
@@ -617,7 +649,7 @@ function land() {
     G.chart[i] = G.kinds[i].d; updateChart();   // light its size on its own chart
     if (!G.intro.length) {
       G.intro = null;
-      say((G.round === STACK_ROUNDS + 1 && !G.tut ? 'Now the packs have X\'s! ' : '') + 'Which column is shorter? Stack it!', '');
+      say((G.round === STACK_ROUNDS + 1 && !G.tut ? 'Now the packs have X\'s! ' : tileRound() ? 'Which stack is shorter in numbers? ' : '') + (tileRound() ? 'Stack it!' : 'Which column is shorter? Stack it!'), '');
     }
     updateHUD();
     return;
@@ -640,7 +672,7 @@ function matched(h) {
   if (G.score > best) { best = G.score; try { localStorage.setItem('fs-best', String(best)); } catch (e) {} }
   G.flash = { h, t: 0 };
   updateChart();   // light each stack's pack size × packs on its chart
-  addFx(`+${pts}`, cw / 2, ch - h * partH - 50, '#FFFFFF', 30, 1.3);
+  addFx(`+${pts}`, cw / 2, ch - Math.max(visH(0), visH(1)) * partH - 50, '#FFFFFF', 30, 1.3);
   $('#msg').style.visibility = 'hidden';   // no message after a match (its space is kept, so the board does not jump)
   renderResult();
   // what comes next: a Stack-stage board shows "Next board" once the charts light up; a sample board counts the X's,
@@ -663,6 +695,10 @@ function renderResult() {
     return;
   }
   $('#roundTitle').textContent = 'Same height = same denominator!';
+  const hints = document.querySelectorAll('#combine .xhint');
+  hints[0].innerHTML = tileRound() ? 'Hint: Add the top numbers.' : "Hint: Add the X's in both columns.";
+  hints[1].innerHTML = tileRound() ? 'Hint: Bigger top number <span class="minus">minus</span> smaller top number.'
+    : 'Hint: Column with most X\'s <span class="minus">minus</span> column with least X\'s.';
   retry.textContent = 'Replay round'; retry.className = 'secondary';
   resetCombine();
 }
@@ -788,6 +824,7 @@ function checkCombine(op) {
     const n = parseInt($(`#sn-${op}`).value, 10), dEl = $(`#sd-${op}`), d = dEl ? parseInt(dEl.value, 10) : 1;
     if (Number.isNaN(n) || Number.isNaN(d)) { m.textContent = 'Fill in the simplest form.'; m.className = 'bad'; focusRow(op); return; }
     if (n !== sn || d !== sd) {
+      G.miss = true;
       m.innerHTML = `Try again: what number divides both ${want} and ${h}?`; m.className = 'bad'; focusRow(op); return;
     }
     return finishRow(op, `${sum} = ${sd === 1 ? sn : frHTML(sn, sd)}`);
@@ -795,7 +832,7 @@ function checkCombine(op) {
   // step 1: the answer over the common denominator
   const input = $(`#ans-${op}`), v = parseInt(input.value, 10);
   if (Number.isNaN(v)) { m.textContent = 'Fill in the top number.'; m.className = 'bad'; input.focus(); return; }
-  if (v !== want) { m.innerHTML = `Try again: ${a} ${sign} ${b} = ?`; m.className = 'bad'; input.focus(); return; }
+  if (v !== want) { G.miss = true; m.innerHTML = `Try again: ${a} ${sign} ${b} = ?`; m.className = 'bad'; input.focus(); return; }
   if (needsSimplify(want, h)) {
     G.simpStep[op] = true;
     input.disabled = true;
@@ -815,6 +852,10 @@ function outOfRoom() {
   updateHUD();
 }
 function nextRound() {
+  // a board where the player typed answers: right every time keeps the streak going, any miss starts it over
+  if (G.flash && fillRound()) G.streak = G.miss ? 0 : (G.streak || 0) + 1;
+  const toTiles = !G.tiles && (G.streak || 0) >= TILE_STREAK;
+  if (toTiles) G.tiles = true;
   if (S.mode === 'levels') {
     if (G.round >= ROUNDS_PER_LEVEL) { G.level++; G.round = 1; }
     else G.round++;
@@ -822,7 +863,18 @@ function nextRound() {
   newRound(false); resumeView();
   // the first board with X's: say so before it starts (the packs wait to fall until the player is ready)
   if (G.round === STACK_ROUNDS + 1) { G.paused = true; showPanel('stage'); }
+  // the switch to number tiles, the same way
+  if (toTiles) { G.paused = true; showPanel('tiles'); }
 }
+$('#tilesGo').addEventListener('click', () => { if (window.speechSynthesis) speechSynthesis.cancel(); resumeView(); });
+const TILES_SAY = "Now packs are number tiles! A tile shows the fraction. The top number is the X's. "
+  + 'The bottom number is how tall it is. Stack the tiles until both stacks are the same height.';
+if (!('speechSynthesis' in window)) $('#tilesSay').hidden = true;
+$('#tilesSay').addEventListener('click', () => {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(TILES_SAY); u.rate = 0.85;
+  speechSynthesis.speak(u);
+});
 $('#stageGo').addEventListener('click', () => { if (window.speechSynthesis) speechSynthesis.cancel(); resumeView(); });
 // read the pop-up aloud for students who are still learning to read (hidden where the device cannot speak)
 const STAGE_SAY = "Now packs have X's! Count the X's. That is the top number. Count all the blocks. That is the bottom number. "
@@ -847,7 +899,7 @@ function update(dt) {
   if (G.shake) { G.shake.t -= dt; if (G.shake.t <= 0) G.shake = null; }
   if (G.intro && !G.active) {
     const col = G.intro.shift();
-    G.active = { col, y: H_PARTS - G.kinds[col].d, intro: true };
+    G.active = { col, y: H_PARTS - packRows(col), intro: true };
     if (reduceMotion) { G.active.y = 0; land(); }
     return;
   }
@@ -864,7 +916,7 @@ function update(dt) {
   if (!G.active) return;   // nothing falls until the player presses the shorter column
   const a = G.active;
   a.y -= DROP_SPEED * dt;
-  const floor = colH(a.col);
+  const floor = visH(a.col);
   if (a.y <= floor) { a.y = floor; land(); }
 }
 
@@ -922,7 +974,8 @@ function showPanel(which) {
   $('#pausePanel').hidden = which !== 'pause';
   $('#roundBox').hidden = which !== 'round';
   $('#stagePanel').hidden = which !== 'stage';
-  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', stage: '#stageGo' }[which];
+  $('#tilesPanel').hidden = which !== 'tiles';
+  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', stage: '#stageGo', tiles: '#tilesGo' }[which];
   if (focusEl) setTimeout(() => $(focusEl).focus(), 0);
 }
 // the problems now live in the pop-up, so there is nothing to position on the board
@@ -944,7 +997,7 @@ document.querySelectorAll('.combine-work').forEach(row => {
 function showFill() {
   G.fill.shown = true;
   const m = $('#msg'); m.style.visibility = '';
-  say("Count the X's. Type the number.", '');
+  say(tileRound() ? 'Type the new top number.' : "Count the X's. Type the number.", '');
   [0, 1].forEach(i => { const el = $('#fill' + i); el.value = ''; el.classList.remove('bad'); el.hidden = false; });
   setTimeout(() => $('#fill0').focus({ preventScroll: true }), 0);
 }
@@ -967,7 +1020,9 @@ function checkFill(i) {
   const side = i ? 'right' : 'left';
   if (+el.value !== f.ans[i]) {
     el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad');
-    say(`Try again. Count the X's in the <b>${side}</b> stack.`, 'bad');
+    G.miss = true;
+    const k = G.kinds[i];
+    say(tileRound() ? `Try again: ${k.n} × ${G.cols[i].count} = ?` : `Try again. Count the X's in the <b>${side}</b> stack.`, 'bad');
     el.select();
     return;
   }
@@ -975,7 +1030,7 @@ function checkFill(i) {
   el.hidden = true;
   const other = f.box[1 - i];
   if (!other.ok) { say(`Yes! Now the <b>${i ? 'left' : 'right'}</b> stack.`, 'good'); $('#fill' + (1 - i)).focus({ preventScroll: true }); return; }
-  say('Great counting!', 'good');
+  say(tileRound() ? 'Great job!' : 'Great counting!', 'good');
   G.toPanel = 0.9;   // then "Next board", or the add/subtract pop-up once those boards have started
 }
 [0, 1].forEach(i => {
@@ -1120,7 +1175,7 @@ function updateChart() {
 function say(html, cls) { const m = $('#msg'); m.innerHTML = `<span>${html}</span>`; m.className = 'msg' + (cls ? ' ' + cls : ''); }
 function updateHUD() {
   G.kinds.forEach((k, i) => {
-    $('#t' + i).textContent = S.totals ? plural(colH(i), 'part') + ' tall' : '';
+    $('#t' + i).textContent = !S.totals ? '' : tileRound() ? `${colH(i)} tall` : plural(colH(i), 'part') + ' tall';
     // how many packs are in each stack; it turns gold once the stacks match
     const p = $('#p' + i); p.textContent = plural(G.cols[i].count, 'pack'); p.classList.toggle('done', !!G.flash);
   });
@@ -1182,6 +1237,20 @@ function drawStack(c, k, x, yt, w, h, o = {}) {
   rr(c, x, yt, w, h, rad);
   c.lineWidth = 2.5; c.strokeStyle = o.stroke || 'rgba(10,14,24,0.85)'; c.stroke();
   if (o.flash) { rr(c, x, yt, w, h, rad); c.fillStyle = `rgba(255,255,255,${o.flash})`; c.fill(); }
+  c.restore();
+}
+
+// a number tile: every tile is the same size and shows only its fraction (top number over bottom number)
+function drawTile(c, k, i, x, yt, w, h, falling) {
+  c.save();
+  rr(c, x, yt, w, h, 10); c.fillStyle = '#F7F9FD'; c.fill();
+  c.lineWidth = 5; c.strokeStyle = COLC[i]; c.stroke();
+  rr(c, x, yt, w, h, 10); c.lineWidth = 2; c.strokeStyle = falling ? '#FFFFFF' : '#161B27'; c.stroke();
+  const fs = Math.max(14, Math.min(h * 0.36, w * 0.34)), cx = x + w / 2, cy = yt + h / 2;
+  c.fillStyle = '#161B27'; c.font = `800 ${fs}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(k.n, cx, cy - fs * 0.6); c.fillText(k.d, cx, cy + fs * 0.66);
+  const bw = Math.max(c.measureText(String(k.n)).width, c.measureText(String(k.d)).width) + 10;
+  c.fillRect(cx - bw / 2, cy - Math.max(1.5, fs / 14), bw, Math.max(3, fs / 7));
   c.restore();
 }
 
@@ -1317,15 +1386,21 @@ function draw() {
     g.addColorStop(0, i ? '#202839' : '#1C2434'); g.addColorStop(1, i ? '#273145' : '#232C3F');
     ctx.fillStyle = g; ctx.fillRect(colX(i), 0, colW, ch);
   }
-  // 20 background blocks per column, one part tall each, so heights can be counted and compared
+  // 20 background blocks per column, one part tall each, so heights can be counted and compared;
+  // on tile boards, the track instead has one slot per tile (tiles are all the same size, so rows mean nothing there)
   const bpad = Math.max(14, colW * 0.14);
-  for (let i = 0; i < 2; i++) for (let r = 0; r < H_PARTS; r++) {
+  if (tileRound()) {
+    for (let i = 0; i < 2; i++) for (let r = 0; r < H_PARTS / TILE_ROWS; r++) {
+      rr(ctx, colX(i) + bpad, ch - (r + 1) * TILE_ROWS * partH + 3, colW - bpad * 2, TILE_ROWS * partH - 6, 8);
+      ctx.fillStyle = 'rgba(255,255,255,0.045)'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.stroke();
+    }
+  } else for (let i = 0; i < 2; i++) for (let r = 0; r < H_PARTS; r++) {
     rr(ctx, colX(i) + bpad, ch - (r + 1) * partH + 2, colW - bpad * 2, partH - 4, 4);
     ctx.fillStyle = (r + 1) % 5 ? 'rgba(255,255,255,0.045)' : 'rgba(255,255,255,0.08)'; ctx.fill();
     ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,0.10)'; ctx.stroke();
   }
   ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = 'rgba(255,255,255,0.4)';
-  for (let r = 1; r <= H_PARTS; r++) if (r % 5 === 0 || r === 1) ctx.fillText(r, colX(0) + bpad / 2, ch - (r - 0.5) * partH);
+  if (!tileRound()) for (let r = 1; r <= H_PARTS; r++) if (r % 5 === 0 || r === 1) ctx.fillText(r, colX(0) + bpad / 2, ch - (r - 0.5) * partH);
   ctx.fillStyle = '#0B0F18'; ctx.fillRect(colX(1) - 2, 0, 4, ch);
   if (!G || !G.kinds) return;
   const pad = Math.max(14, colW * 0.14), pw = colW - pad * 2;
@@ -1334,8 +1409,9 @@ function draw() {
   for (let i = 0; i < 2; i++) {
     const k = G.kinds[i];
     for (let j = 0; j < G.cols[i].count; j++) {
-      const yt = ch - (j + 1) * k.d * partH + 1, h = k.d * partH - 2;
-      drawStack(ctx, k, colX(i) + pad, yt, pw, h, { flash: fl && !reduceMotion ? Math.sin(Math.PI * fk) * 0.45 : 0, color: plainColor(i) });
+      const yt = ch - (j + 1) * packRows(i) * partH + 1, h = packRows(i) * partH - 2;
+      if (tileRound()) drawTile(ctx, k, i, colX(i) + pad, yt, pw, h, false);
+      else drawStack(ctx, k, colX(i) + pad, yt, pw, h, { flash: fl && !reduceMotion ? Math.sin(Math.PI * fk) * 0.45 : 0, color: plainColor(i) });
       if (S.labels) drawMarginLabel(i, j + 1, yt, h, false, !!fl && j === G.cols[i].count - 1);
       // then the X's: the top k.n parts of each stack, counted bottom to top up the column, each number right on its X
       if (ct) for (let x = 0; x < k.n; x++) {
@@ -1354,7 +1430,19 @@ function draw() {
     }
   }
   // the cap: one solid lid across both columns at the matching height, held until the next round
-  if (fl) {
+  if (fl && tileRound()) {
+    // tiles: the stacks have the same height in numbers, not on the board, so each gets its own cap and its own box
+    const drop = reduceMotion ? 1 : Math.min(1, fl.t / 0.45), ease = 1 - Math.pow(1 - drop, 3), capH = Math.max(10, partH * 0.45);
+    ctx.save();
+    for (let i = 0; i < 2; i++) {
+      const yEnd = ch - visH(i) * partH, y = -12 + (yEnd + 12) * ease, x0 = colX(i) + pad - 8, x1 = colX(i) + colW - pad + 8;
+      ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 3;
+      rr(ctx, x0, y - capH, x1 - x0, capH, capH / 2); ctx.fillStyle = '#F6B23C'; ctx.fill();
+      ctx.shadowColor = 'transparent'; ctx.lineWidth = 2.5; ctx.strokeStyle = '#161B27'; ctx.stroke();
+      if (drop >= 1 && fl.t >= 0.6) drawEquiv(colX(i) + colW / 2, y - capH, y, G.kinds[i], fl.h, colW - 4, reduceMotion ? 0 : Math.max(0, 1 - (fl.t - 0.6) / 1.2), G.fill ? G.fill.box[i] : null);
+    }
+    ctx.restore();
+  } else if (fl) {
     const yEnd = ch - fl.h * partH, drop = reduceMotion ? 1 : Math.min(1, fl.t / 0.45);
     const ease = 1 - Math.pow(1 - drop, 3);
     const y = -12 + (yEnd + 12) * ease, capH = Math.max(10, partH * 0.45), x0 = colX(0) + pad - 8, x1 = colX(1) + colW - pad + 8;
@@ -1384,16 +1472,17 @@ function draw() {
   }
   // a press on the taller column: a quick red outline on it
   if (G.shake) {
-    const i = G.shake.col, top = ch - colH(i) * partH, dx = reduceMotion ? 0 : Math.sin(G.shake.t * 60) * 4;
+    const i = G.shake.col, top = ch - visH(i) * partH, dx = reduceMotion ? 0 : Math.sin(G.shake.t * 60) * 4;
     ctx.save(); ctx.lineWidth = 4; ctx.strokeStyle = `rgba(255,90,78,${Math.min(1, G.shake.t / 0.15)})`;
     rr(ctx, colX(i) + 5 + dx, top - 6, colW - 10, ch - top + 3, 10); ctx.stroke(); ctx.restore();
   }
   const a = G.active;
   if (a) {
     const k = G.kinds[a.col];
-    const yt = ch - (a.y + k.d) * partH + 1, h = k.d * partH - 2;
+    const yt = ch - (a.y + packRows(a.col)) * partH + 1, h = packRows(a.col) * partH - 2;
     ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
-    drawStack(ctx, k, colX(a.col) + pad, yt, pw, h, { stroke: 'rgba(255,255,255,0.95)', color: plainColor(a.col) });
+    if (tileRound()) drawTile(ctx, k, a.col, colX(a.col) + pad, yt, pw, h, true);
+    else drawStack(ctx, k, colX(a.col) + pad, yt, pw, h, { stroke: 'rgba(255,255,255,0.95)', color: plainColor(a.col) });
     ctx.restore();
     if (S.labels) drawMarginLabel(a.col, G.cols[a.col].count + 1, yt, h, true, false);
   }
