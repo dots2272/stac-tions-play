@@ -492,10 +492,10 @@ body.tutoring .next-board { display: none; }
         <path d="M112 8H118V112H112" fill="none" stroke="#1F63C6" stroke-width="4" stroke-linejoin="round"/>
         <text x="134" y="68" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="30" fill="#1F63C6">3</text>
       </svg>
-      <div class="stage-frac" role="img" aria-label="2 X's over 3 blocks: 2 thirds">
-        <div class="sf-row"><b class="c-top">2</b><span class="c-top">X's</span></div>
+      <div class="stage-frac" role="img" aria-label="2 over 3: the numerator, 2, counts the X's; the denominator, 3, counts the blocks">
+        <div class="sf-row"><b class="c-top">2</b><span class="c-top sf-name">numerator</span></div>
         <div class="sf-bar"></div>
-        <div class="sf-row"><b class="c-bot">3</b><span class="c-bot">blocks</span></div>
+        <div class="sf-row"><b class="c-bot">3</b><span class="c-bot sf-name">denominator</span></div>
       </div>
     </div>
     <div class="stage-rows">
@@ -904,8 +904,8 @@ $('#denomSay').addEventListener('click', () => {
 });
 $('#stageGo').addEventListener('click', () => { if (window.speechSynthesis) speechSynthesis.cancel(); resumeView(); });
 // read the pop-up aloud for students who are still learning to read (hidden where the device cannot speak)
-const STAGE_SAY = "Now packs have X's! Count the X's. That is the top number. Count all the blocks. That is the bottom number. "
-  + "This pack has 2 X's and 3 blocks. That is 2 thirds.";
+const STAGE_SAY = "Now packs have X's! Count the X's. That is the top number, the numerator. "
+  + "Count all the blocks. That is the bottom number, the denominator. This pack has 2 X's and 3 blocks. That is 2 thirds.";
 if (!('speechSynthesis' in window)) $('#stageSay').hidden = true;
 $('#stageSay').addEventListener('click', () => {
   speechSynthesis.cancel();
