@@ -131,12 +131,9 @@ body.tutoring .next-board { display: none; }
 .stars .off { color: var(--line); }
 .roundbox { width: 100%; max-width: 420px; display: grid; gap: 10px; }
 /* the add/subtract/simplify pop-up: a small copy of the capped columns beside the problems */
-.card.work { max-width: 860px; }
-.work-grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; }
+.card.work { max-width: 560px; }
 .work-main { display: grid; gap: 12px; min-width: 0; }
-#mini { display: block; border-radius: 10px; border: 3px solid var(--board-frame); background: #141A26; position: sticky; top: 0; }
 .work .board-combine { position: static; width: auto; box-shadow: none; }
-@media (max-width: 720px) { .work-grid { grid-template-columns: minmax(0, 1fr); } #mini { justify-self: center; position: static; } }
 .roundhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .roundbox h2 { font-family: var(--display); font-weight: 800; font-size: 26px; margin: 0; line-height: 1.05; }
 .roundbox p { margin: 0; }
@@ -147,7 +144,7 @@ body.tutoring .next-board { display: none; }
 .board-combine { position: absolute; z-index: 2; border: 2px solid #F6B23C; border-radius: 12px; padding: 12px 14px; gap: 8px;
   background: rgba(14, 18, 28, 0.95); color: #FFFFFF; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
 .board-combine .label { color: rgba(255, 255, 255, 0.7); }
-.board-combine .eqline { font-size: 21px; gap: 5px; }
+.board-combine .eqline { font-size: 40px; gap: 8px; }
 .board-combine .combine-work { gap: 8px; flex-wrap: wrap; }
 .board-combine .eqline { flex-wrap: wrap; row-gap: 4px; }
 .simp { display: inline-flex; align-items: center; gap: 4px; }
@@ -179,16 +176,20 @@ body.tutoring .next-board { display: none; }
 @keyframes reveal { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
 .board-combine .fr-in input { background: #1F2738; color: #FFFFFF; border-color: #F6B23C; width: 2em; }
-.board-combine .primary.small { font-size: 15px; padding: 6px 12px; background: #6EA4FF; color: #0B1220; }
+.board-combine .primary.small { font-size: 20px; padding: 10px 20px; background: #6EA4FF; color: #0B1220; }
 .board-combine .combine-work { column-gap: 6px; }
 .board-combine .combine-work .tick { color: #4FD39C; font-size: 22px; }
 .board-combine.combine .combine-work.done input { border-color: #4FD39C; color: #4FD39C; }
-.board-combine #combineMsg { font-size: 15px; color: rgba(255, 255, 255, 0.75); min-height: 1.4em; }
+.board-combine #combineMsg { font-size: 18px; color: rgba(255, 255, 255, 0.8); min-height: 1.4em; }
 .board-combine #combineMsg.good { color: #4FD39C; }
 .board-combine #combineMsg.bad { color: #FF8A7A; }
 .combine-work .tick { font-size: 26px; font-weight: 800; color: var(--good); visibility: hidden; }
 .combine-work.done .tick { visibility: visible; }
-.xhint { font-family: var(--display); font-weight: 800; font-size: 22px; line-height: 1.15; letter-spacing: 0.02em; color: #F6B23C; }
+.xhint { flex-basis: 100%; font-family: var(--body); font-weight: 700; font-size: 20px; line-height: 1.3; color: #F6B23C; }
+.combine-work[hidden] { display: none; }
+.board-combine { gap: 18px; padding: 18px 20px; }
+.board-combine .combine-work + .combine-work { border-top: 1px solid rgba(255, 255, 255, 0.15); padding-top: 16px; }
+@media (max-width: 420px) { .board-combine .eqline { font-size: 32px; } .xhint { font-size: 18px; } .board-combine { padding: 14px; } }
 .xhint .minus { color: #FF5A4E; }
 .combine-work.done button { display: none; }
 .combine-work.done input { border-color: var(--good); color: var(--good); }
@@ -418,26 +419,22 @@ body.tutoring .next-board { display: none; }
     </div>
   </div>
   <div class="card work roundbox" id="roundBox" role="dialog" aria-labelledby="roundTitle" hidden>
-    <div class="work-grid">
-      <canvas id="mini" aria-label="The two capped columns"></canvas>
-      <div class="work-main">
-        <div class="roundhead"><h2 id="roundTitle">Same height = same denominator!</h2><div class="stars" id="stars" aria-label="Stars"></div></div>
-        <p class="summary" id="roundSummary"></p>
-        <p class="note" id="roundNote"></p>
+    <!-- one problem at a time: the subtraction appears once the addition is solved; each hint sits under its own problem -->
+    <div class="work-main">
+        <h2 id="roundTitle">Same height = same denominator!</h2>
       <div class="combine board-combine" id="combine" hidden>
-        <div class="label">Add, then subtract</div>
         <div class="combine-work" data-op="add">
           <div class="eqline"></div>
           <button type="button" class="primary small">Check</button>
           <span class="tick" aria-hidden="true">✓</span>
-          <span class="xhint">(HINT: ADD THE X'S IN BOTH COLUMNS)</span>
+          <span class="xhint">Hint: Add the X's in both columns.</span>
           <div class="dblocks" role="group" aria-label="How the answer simplifies"></div>
         </div>
         <div class="combine-work" data-op="sub">
           <div class="eqline"></div>
           <button type="button" class="primary small">Check</button>
           <span class="tick" aria-hidden="true">✓</span>
-          <span class="xhint">(HINT: COLUMN WITH MOST X's <span class="minus">minus</span> COLUMN WITH LEAST X's)</span>
+          <span class="xhint">Hint: Column with most X's <span class="minus">minus</span> column with least X's.</span>
           <div class="dblocks" role="group" aria-label="How the answer simplifies"></div>
         </div>
         <p id="combineMsg" aria-live="polite"></p>
@@ -446,7 +443,6 @@ body.tutoring .next-board { display: none; }
           <button class="primary" id="nextBtn" type="button">Next board</button>
           <button class="primary" id="retryBtn" type="button">Try again</button>
         </div>
-      </div>
     </div>
   </div>
   <div class="card" id="startPanel" role="dialog" aria-label="Directions and settings">
@@ -661,25 +657,12 @@ function renderResult() {
   const [k0, k1] = G.kinds, c0 = G.cols[0].count, c1 = G.cols[1].count;
   const retry = $('#retryBtn');
   if (!G.flash) {
-    $('#roundTitle').textContent = 'Out of room';
-    $('#stars').innerHTML = '';
-    $('#roundSummary').innerHTML = `These match at <b>${G.target} parts</b>.`;
-    $('#roundNote').textContent = 'Always drop on the shorter column.';
+    $('#roundTitle').textContent = 'Out of room. Try again!';
     $('#nextBtn').hidden = true; retry.textContent = 'Try again'; retry.className = 'primary';
     $('#combine').hidden = true;
     return;
   }
-  const h = G.flash.h;
-  const stars = G.mistakes === 0 ? 3 : G.mistakes <= 2 ? 2 : 1;
-  const pts = 100 * stars * (S.mode === 'practice' ? 1 : G.level);
-  // what the match means: a common denominator, and equivalent fractions on it
-  const eq = k => `${frHTML(k.n, k.d)} = ${frHTML(k.n * h / k.d, h)}`;
   $('#roundTitle').textContent = 'Same height = same denominator!';
-  $('#stars').innerHTML = '★'.repeat(stars) + `<span class="off">${'★'.repeat(3 - stars)}</span>`;
-  $('#stars').setAttribute('aria-label', `${stars} of 3 stars`);
-  $('#roundSummary').innerHTML = `${eq(k0)} and ${eq(k1)}`;
-  $('#roundNote').textContent = `+${pts} points`
-    + (S.mode === 'levels' && G.round >= ROUNDS_PER_LEVEL ? ` · Level ${G.level + 1} next` : '');
   retry.textContent = 'Replay round'; retry.className = 'secondary';
   resetCombine();
 }
@@ -709,7 +692,8 @@ function simpHTML(op, want, h, done) {
 // An answer bigger than 1 whole gets a row of h blocks per whole; group i is the i-th chunk of every row.
 function drawBlocks(op) {
   const wrap = $(`.combine-work[data-op=${op}] .dblocks`);
-  const show = !!(G.simpStep[op] || G.combined[op]) && G.picOp === op;
+  // the picture only helps with simplifying, so it shows only for answers that need it
+  const show = !!G.simpStep[op] && G.picOp === op;
   wrap.hidden = !show;
   if (!show) { wrap.innerHTML = ''; return; }
   const h = G.flash.h, [a, b] = combineAB(op), add = op === 'add', want = add ? a + b : a - b;
@@ -763,10 +747,11 @@ function resetCombine() {
       + (needsSimplify(want, h) || (done && G.simpStep[op]) ? simpHTML(op, want, h, done) : '');
     if (step2 && !done) row.querySelector('.simp').hidden = false;
     row.classList.toggle('done', done);
+    if (op === 'sub') row.hidden = !G.combined.add;   // one problem at a time
     drawBlocks(op);
   }
   const m = $('#combineMsg');
-  m.textContent = combineDone() ? '' : 'Fill in the top numbers.';
+  m.textContent = combineDone() ? '' : 'Type the top number.';
   m.className = '';
   $('#nextBtn').hidden = !combineDone();
 }
@@ -787,7 +772,8 @@ function finishRow(op, html) {
   $(`.combine-work[data-op=${op}]`).querySelectorAll('input').forEach(x => { x.disabled = true; });
   $(`.combine-work[data-op=${op}]`).classList.add('done');
   if (G.picOp !== op) showPicture(op); else drawBlocks(op);
-  const m = $('#combineMsg'); m.innerHTML = `Yes! ${html} +50`; m.className = 'good';
+  const m = $('#combineMsg'); m.innerHTML = 'Yes!'; m.className = 'good';
+  if (op === 'add') $('.combine-work[data-op=sub]').hidden = false;   // now the subtraction
   if (combineDone()) { $('#nextBtn').hidden = false; $('#nextBtn').focus({ preventScroll: true }); }
   else focusRow(OPS.find(o => !G.combined[o]));
   placeCombine();
@@ -1226,40 +1212,6 @@ function countTimes() {
   for (let i = 0; i < 2; i++) { out[i].xStart = t; out[i].xDone = t + G.cols[i].count * G.kinds[i].n * X_STEP; t = out[i].xDone + 0.3; }
   return out;
 }
-// the small copy of the two capped columns in the pop-up.
-// It borrows the board's drawing helpers by pointing the shared drawing state at its own canvas for a moment.
-const mini = $('#mini'), mctx = mini.getContext('2d');
-function drawMini() {
-  if (!G || !G.flash || !G.kinds || $('#roundBox').hidden) return;
-  // phones get a shorter picture so the problems fit below it
-  const phone = innerWidth <= 600, h = G.flash.h;
-  const mp = phone ? Math.max(8, Math.min(22, Math.floor(170 / h))) : Math.max(14, Math.min(32, Math.floor(400 / h))), mcol = phone ? 84 : 108, mg = 6;
-  const W = mg * 2 + mcol * 2, H = mp * h + 20, r = Math.min(window.devicePixelRatio || 1, 2);
-  if (mini.width !== W * r || mini.height !== H * r) {
-    mini.width = W * r; mini.height = H * r; mini.style.width = W + 'px'; mini.style.height = H + 'px';
-  }
-  const saved = { ctx, cw, ch, colW, partH, GUT, dpr };
-  ctx = mctx; cw = W; ch = H; colW = mcol; partH = mp; GUT = mg; dpr = r;
-  try {
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, cw, ch);
-    ctx.fillStyle = '#141A26'; ctx.fillRect(0, 0, cw, ch);
-    for (let i = 0; i < 2; i++) { ctx.fillStyle = i ? '#232C3F' : '#1F2738'; ctx.fillRect(colX(i), 0, colW, ch); }
-    const pad = 12, pw = colW - pad * 2;
-    for (let i = 0; i < 2; i++) {
-      const k = G.kinds[i];
-      for (let j = 0; j < G.cols[i].count; j++) drawStack(ctx, k, colX(i) + pad, ch - (j + 1) * k.d * partH + 1, pw, k.d * partH - 2);
-    }
-    ctx.fillStyle = '#0B0F18'; ctx.fillRect(colX(1) - 2, 0, 4, ch);
-    // the cap
-    const y = ch - h * partH;
-    rr(ctx, colX(0) + pad - 6, y - 9, colX(1) + colW - pad + 6 - (colX(0) + pad - 6), 8, 4); ctx.fillStyle = '#F6B23C'; ctx.fill();
-    ctx.lineWidth = 2; ctx.strokeStyle = '#161B27'; ctx.stroke();
-  } finally {
-    ({ ctx, cw, ch, colW, partH, GUT, dpr } = saved);
-  }
-}
-
 const COLC = ['#5EE0F0', '#FF8AD8'];   // left and right column colors on the board
 // in the Stack stage every block in a column is the column's color (the same colors light up on the chart)
 const plainColor = i => G && G.kinds && plainRound() ? COLC[i] : null;
@@ -1460,7 +1412,7 @@ function draw() {
 let last = performance.now();
 function frame(t) {
   const dt = Math.min(0.05, (t - last) / 1000); last = t;
-  update(dt); draw(); drawMini(); placeFill();
+  update(dt); draw(); placeFill();
   requestAnimationFrame(frame);
 }
 
