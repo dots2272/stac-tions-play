@@ -213,7 +213,7 @@ body.tutoring .next-board { display: none; }
 .card p { margin: 0; color: var(--muted); }
 .rules { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
 .card.welcome { background: #FFFFFF; border-color: #FFFFFF; max-width: 420px; padding: 36px 28px; justify-items: center; }
-.card.welcome h2 { text-align: center; font-size: 34px; }
+.card.welcome h2 { text-align: center; font-size: 34px; color: #161B27; }
 .nowrap { white-space: nowrap; }
 .welcome-btns { display: grid; gap: 12px; width: 100%; max-width: 340px; }
 .welcome-btn { font-size: 22px; padding: 16px 22px; line-height: 1.2; text-wrap: balance; }
@@ -409,8 +409,8 @@ body.tutoring .next-board { display: none; }
   <div class="card welcome" id="welcomePanel" role="dialog" aria-labelledby="welcomeTitle" hidden>
     <h2 id="welcomeTitle">Welcome to Stac-Tions!</h2>
     <div class="welcome-btns">
-      <button type="button" class="primary welcome-btn" id="startBtn">Start Stacking</button>
-      <button type="button" class="tutorial-btn welcome-btn" id="demoBtn">Watch <span class="nowrap">How-To-Play</span> Demo</button>
+      <button type="button" class="tutorial-btn welcome-btn" id="demoBtn">Learn <span class="nowrap">How-To-Play</span></button>
+      <button type="button" class="primary welcome-btn" id="startBtn">Start Stacking!</button>
     </div>
   </div>
   <div class="card work roundbox" id="roundBox" role="dialog" aria-labelledby="roundTitle" hidden>
@@ -1092,7 +1092,7 @@ function tutStep(n) {
   $('#coachStep').textContent = done ? (auto ? 'Demo complete' : 'Tutorial complete') : `${auto ? 'Demo · ' : ''}Step ${n} of 4`;
   $('#coachText').innerHTML = auto && done ? 'There! Both stacks are the <b>SAME</b> height.' : st.text; tutHelp(auto ? DEMO_HELP[n] : st.help);
   $('#coachNext').hidden = auto ? !done : n !== 1 && !done;
-  $('#coachNext').textContent = done ? (auto ? 'Start Stacking' : 'Start Playing!') : 'Next';
+  $('#coachNext').textContent = done ? (auto ? 'Start Stacking!' : 'Start Playing!') : 'Next';
   $('#coachAgain').hidden = !done; $('#coachAgain').textContent = auto ? 'Watch Again' : 'Do It Again';
   $('#coachExit').hidden = done; $('#coachExit').textContent = auto ? 'Skip Demo' : 'Exit Tutorial';
   G.tut.wait = DEMO_WAIT;
