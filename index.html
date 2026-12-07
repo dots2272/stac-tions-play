@@ -294,13 +294,15 @@ body.tutoring .next-board { display: none; }
 .stage-rows { display: grid; gap: 10px; justify-items: start; }
 .srow { display: flex; align-items: center; gap: 10px; font-family: var(--body); font-size: 21px; font-weight: 700; color: var(--ink); }
 .sico { width: 30px; height: 30px; flex: none; border: 2.5px solid #161B27; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; }
-.sico.sx { background: #F6B23C; color: #161B27; } .sico.sb { background: #56A8F2; }
+.sico.sx { background: #F6B23C; color: #161B27; } .sico.sb { background: linear-gradient(#F6B23C 50%, #5EE0F0 50%); }
 .srow { white-space: nowrap; }
 @media (max-width: 420px) { .srow { font-size: 18px; gap: 8px; } .sico { width: 26px; height: 26px; font-size: 17px; } .stage-card h2 { font-size: 28px; } }
 .stage-actions { justify-content: center; }
 .sico.sdone { background: #2FA66A; color: #FFFFFF; }
 .stage-tag.done { color: #1D7A4B; background: #DDF5E8; }
 .sf-row .sf-name { font-size: 17px; }
+/* small phones: smaller words and pictures so the pop-ups fit */
+@media (max-width: 400px) { .stage-pic { gap: 10px; } .stage-pic svg { max-width: 112px; height: auto; } .sf-row b { font-size: 34px; } .sf-row .sf-name { font-size: 14px; } .srow { font-size: 16px; gap: 7px; } }
 .tiles-arrow { font-size: 34px; font-weight: 800; color: var(--muted); }
 .tile-demo { display: grid; justify-items: center; gap: 4px; padding: 10px 22px; border-radius: 12px; background: #F7F9FD; border: 5px solid #5EE0F0;
   box-shadow: 0 0 0 2px #161B27; font-family: var(--display); }
@@ -470,7 +472,7 @@ body.tutoring .next-board { display: none; }
     <h2 id="denomTitle">You know denominators!</h2>
     <div class="stage-pic">
       <svg viewBox="0 0 110 120" width="92" height="100" aria-hidden="true">
-        <g stroke="#161B27" stroke-width="2.5" fill="#56A8F2"><rect x="14" y="6" width="56" height="36"/><rect x="14" y="42" width="56" height="36"/><rect x="14" y="78" width="56" height="36"/></g>
+        <g stroke="#161B27" stroke-width="2.5" fill="#5EE0F0"><rect x="14" y="6" width="56" height="36"/><rect x="14" y="42" width="56" height="36"/><rect x="14" y="78" width="56" height="36"/></g>
         <path d="M77 8H83V112H77" fill="none" stroke="#1F63C6" stroke-width="4" stroke-linejoin="round"/>
         <text x="99" y="70" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="30" fill="#1F63C6">3</text>
       </svg>
@@ -495,7 +497,7 @@ body.tutoring .next-board { display: none; }
     <h2 id="stageTitle">Now packs have X's!</h2>
     <div class="stage-pic">
       <svg viewBox="0 0 150 120" width="150" height="120" aria-hidden="true">
-        <g stroke="#161B27" stroke-width="2.5"><rect x="45" y="6" width="60" height="34" fill="#F6B23C"/><rect x="45" y="40" width="60" height="34" fill="#56A8F2"/><rect x="45" y="74" width="60" height="40" fill="#F2735A"/></g>
+        <g stroke="#161B27" stroke-width="2.5"><rect x="45" y="6" width="60" height="34" fill="#F6B23C"/><rect x="45" y="40" width="60" height="34" fill="#F6B23C"/><rect x="45" y="74" width="60" height="40" fill="#5EE0F0"/></g>
         <g stroke="#161B27" stroke-width="3.5" stroke-linecap="round"><path d="M63 13L87 33M87 13L63 33"/><path d="M63 47L87 67M87 47L63 67"/></g>
         <path d="M38 8H32V72H38" fill="none" stroke="#A65F00" stroke-width="4" stroke-linejoin="round"/>
         <text x="17" y="48" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="30" fill="#A65F00">2</text>
@@ -510,7 +512,7 @@ body.tutoring .next-board { display: none; }
     </div>
     <div class="stage-rows">
       <div class="srow"><span class="sico sx" aria-hidden="true">✕</span>Count the X's <span aria-hidden="true">→</span> <b class="c-top">top</b></div>
-      <div class="srow"><span class="sico sb" aria-hidden="true"></span>Count the blocks <span aria-hidden="true">→</span> <b class="c-bot">bottom</b></div>
+      <div class="srow"><span class="sico sb" aria-hidden="true"></span><span>Count <b>all</b> the blocks</span> <span aria-hidden="true">→</span> <b class="c-bot">bottom</b></div>
     </div>
     <div class="actions stage-actions">
       <button class="primary" id="stageGo" type="button">Let's Go!</button>
@@ -523,7 +525,7 @@ body.tutoring .next-board { display: none; }
     <h2 id="tilesTitle">Now packs are number tiles!</h2>
     <div class="stage-pic">
       <svg viewBox="0 0 64 96" width="56" height="84" aria-hidden="true"><g stroke="#161B27" stroke-width="2.5">
-        <rect x="4" y="4" width="56" height="28" fill="#F6B23C"/><rect x="4" y="32" width="56" height="28" fill="#56A8F2"/><rect x="4" y="60" width="56" height="32" fill="#F2735A"/></g>
+        <rect x="4" y="4" width="56" height="28" fill="#F6B23C"/><rect x="4" y="32" width="56" height="28" fill="#F6B23C"/><rect x="4" y="60" width="56" height="32" fill="#5EE0F0"/></g>
         <g stroke="#161B27" stroke-width="3" stroke-linecap="round"><path d="M22 10L42 26M42 10L22 26"/><path d="M22 38L42 54M42 38L22 54"/></g></svg>
       <span class="tiles-arrow" aria-hidden="true">→</span>
       <div class="tile-demo" role="img" aria-label="a tile showing 2 over 3"><b class="c-top">2</b><span class="sf-bar"></span><b class="c-bot">3</b></div>
@@ -1257,7 +1259,7 @@ function drawStack(c, k, x, yt, w, h, o = {}) {
   c.save();
   rr(c, x, yt, w, h, rad);
   c.save(); c.clip();
-  for (let j = 0; j < k.d; j++) { c.fillStyle = o.color || PART[j % PART.length]; c.fillRect(x, yb - (j + 1) * lh - 0.5, w, lh + 1); }
+  for (let j = 0; j < k.d; j++) { c.fillStyle = j >= k.d - k.n ? XFILL : o.color || PART[j % PART.length]; c.fillRect(x, yb - (j + 1) * lh - 0.5, w, lh + 1); }
   c.fillStyle = 'rgba(255,255,255,0.28)'; c.fillRect(x, yt, Math.min(5, w * 0.08), h);
   c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(x + w - 4, yt, 4, h);
   c.fillStyle = 'rgba(14,18,28,0.85)';
@@ -1323,8 +1325,9 @@ function countTimes() {
   return out;
 }
 const COLC = ['#5EE0F0', '#FF8AD8'];   // left and right column colors on the board
-// in the Stack stage every block in a column is the column's color (the same colors light up on the chart)
-const plainColor = i => G && G.kinds && plainRound() ? COLC[i] : null;
+// every block in a column is the column's color, in every stage; blocks with an X are all one gold instead
+const plainColor = i => COLC[i];
+const XFILL = '#F6B23C';
 function drawCount(x, y, n, color, r = 11) {
   ctx.save();
   ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
