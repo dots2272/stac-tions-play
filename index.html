@@ -1240,8 +1240,7 @@ function drawStack(c, k, x, yt, w, h, o = {}) {
   c.restore();
 }
 
-// a number tile: the size of the pack it replaces, showing only its fraction — top over bottom when the tile is
-// tall enough, otherwise on one line ("1/2")
+// a number tile: the size of the pack it replaces, showing only its fraction (top number over bottom number)
 function drawTile(c, k, i, x, yt, w, h, falling) {
   c.save();
   const rad = Math.min(8, h * 0.3);
@@ -1250,17 +1249,12 @@ function drawTile(c, k, i, x, yt, w, h, falling) {
   rr(c, x, yt, w, h, rad); c.lineWidth = 2; c.strokeStyle = falling ? '#FFFFFF' : '#161B27'; c.stroke();
   const cx = x + w / 2, cy = yt + h / 2;
   c.fillStyle = '#161B27'; c.textAlign = 'center'; c.textBaseline = 'middle';
-  const fsStack = Math.min((h - 8) / 2.5, w * 0.3, 30);
-  if (fsStack >= 13) {
-    c.font = `800 ${fsStack}px ${FONT}`;
-    c.fillText(k.n, cx, cy - fsStack * 0.6); c.fillText(k.d, cx, cy + fsStack * 0.66);
-    const bw = Math.max(c.measureText(String(k.n)).width, c.measureText(String(k.d)).width) + 10;
-    c.fillRect(cx - bw / 2, cy - Math.max(1.5, fsStack / 14), bw, Math.max(3, fsStack / 7));
-  } else {
-    const fs = Math.max(11, Math.min(h * 0.72, w * 0.3));
-    c.font = `800 ${fs}px ${FONT}`;
-    c.fillText(`${k.n}/${k.d}`, cx, cy + 1);
-  }
+  // always top number, a line across, then the bottom number; short tiles just use smaller, tighter numbers
+  const fs = Math.max(9, Math.min((h - 2) / 1.95, w * 0.3, 30)), gap = fs * 0.5, bar = Math.max(1.5, fs / 8);
+  c.font = `800 ${fs}px ${FONT}`;
+  c.fillText(k.n, cx, cy - gap + 1); c.fillText(k.d, cx, cy + gap + 1);
+  const bw = Math.max(c.measureText(String(k.n)).width, c.measureText(String(k.d)).width) + Math.max(6, fs * 0.4);
+  c.fillRect(cx - bw / 2, cy - bar / 2, bw, bar);
   c.restore();
 }
 
