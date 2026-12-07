@@ -626,8 +626,7 @@ function demoGame() {
 // a stack only appears when the player presses the shorter column, and then falls onto it
 function spawnAt(col) {
   if (!fits(col)) return outOfRoom();
-  G.active = { col, y: H_PARTS - packRows(col) };
-  if (reduceMotion) { G.active.y = visH(col); land(); }
+  G.active = { col, y: H_PARTS - packRows(col) };   // every pack falls, even with reduced motion: watching the column grow is the lesson
 }
 
 function land() {
@@ -890,7 +889,6 @@ function update(dt) {
   if (G.intro && !G.active) {
     const col = G.intro.shift();
     G.active = { col, y: H_PARTS - packRows(col), intro: true };
-    if (reduceMotion) { G.active.y = 0; land(); }
     return;
   }
   // the demo taps for the player: step 1 just looks, then a tap on the shorter column every few seconds
@@ -1419,7 +1417,7 @@ function draw() {
   }
   // the cap: one solid lid across both columns at the matching height, held until the next round
   if (fl) {
-    const yEnd = ch - fl.h * partH, drop = reduceMotion ? 1 : Math.min(1, fl.t / 0.45);
+    const yEnd = ch - fl.h * partH, drop = Math.min(1, fl.t / 0.45);   // the cap always drops into place, like the packs
     const ease = 1 - Math.pow(1 - drop, 3);
     const y = -12 + (yEnd + 12) * ease, capH = Math.max(10, partH * 0.45), x0 = colX(0) + pad - 8, x1 = colX(1) + colW - pad + 8;
     ctx.save();
