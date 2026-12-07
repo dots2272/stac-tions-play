@@ -1193,9 +1193,10 @@ function updateChart() {
       td.classList.toggle('prod', done && r === lit[i] && c === packs);
       // before the match, the product so far (the stack's height now) is highlighted and enlarged too, without pulsing
       td.classList.toggle('cur', !done && !!lit[i] && packs > 0 && r === lit[i] && c === packs);
-      // the whole Stack row stays lit all round; the whole Pack column for the current number of packs moves along with it
-      td.classList.toggle('rowlit', !!lit[i] && r === lit[i]);
-      td.classList.toggle('collit', packs > 0 && c === packs);
+      // the Stack row lights from its number up to the product, and the Pack column from its number down to the product:
+      // the two meet at the product and stop there (nothing lights past it)
+      td.classList.toggle('rowlit', !!lit[i] && packs > 0 && r === lit[i] && c <= packs);
+      td.classList.toggle('collit', !!lit[i] && packs > 0 && c === packs && r <= lit[i]);
     });
   });
 }
