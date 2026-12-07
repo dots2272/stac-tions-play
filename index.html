@@ -563,6 +563,8 @@ function newRound(same) {
   if (!same) {
     const info = levelInfo();
     let pairs = pairsFor(info);
+    // boards with X's need room above the cap for the boxes, so they never stack all the way to the top
+    if (G.round > STACK_ROUNDS) pairs = pairs.filter(([a, b]) => lcm(a, b) < H_PARTS);
     if (pairs.length > 1 && G.kinds) pairs = pairs.filter(([a, b]) => !(Math.min(G.kinds[0].d, G.kinds[1].d) === a && Math.max(G.kinds[0].d, G.kinds[1].d) === b));
     let [a, b] = pairs[Math.floor(Math.random() * pairs.length)] || [2, 3];
     if (Math.random() < 0.5) [a, b] = [b, a];
@@ -968,7 +970,9 @@ function placeFill() {
     const el = $('#fill' + i), sl = G.fill.box[i].slot;
     if (!sl || G.fill.box[i].ok) { el.hidden = true; return; }
     el.hidden = false;
-    Object.assign(el.style, { left: sl.x + 'px', top: sl.y + 'px', width: sl.w + 'px', height: sl.h + 'px', fontSize: Math.round(sl.fs * 0.95) + 'px' });
+    // never smaller than a comfortable tap target, centered on the slot (it may overlap the box's edge when space is tight)
+    const w = Math.max(sl.w, 38), h = Math.max(sl.h, 32), cx = sl.x + sl.w / 2, cy = sl.y + sl.h / 2;
+    Object.assign(el.style, { left: (cx - w / 2) + 'px', top: Math.max(2, cy - h / 2) + 'px', width: w + 'px', height: h + 'px', fontSize: Math.max(18, Math.round(sl.fs * 0.95)) + 'px' });
   });
 }
 function checkFill(i) {
@@ -1272,17 +1276,18 @@ function drawEquiv(cx, capTop, capBottom, k, h, maxW, glow = 0, fill = null) {
   // fill: { blank, ok } — a box for the player to type the new top number into (blank), or their right answer (ok)
   const toks = [{ f: [String(k.n), String(k.d)], col: '#FFFFFF' }, { t: '=' },
     { f: [fill && fill.blank ? '00' : String(k.n * h / k.d), String(h)], col: fill && fill.ok ? '#4FD39C' : '#F6B23C', blank: fill && fill.blank }];
-  let fs = 30, widths = [], total = 0;
+  // the box always sits above the cap, so the X's below stay in view: the text shrinks to fit the width and the space above
+  const room = capTop - 10, fsMax = Math.max(10, Math.min(30, Math.floor((room - 14) / 2.5)));
+  let fs = fsMax, widths = [], total = 0;
   for (;;) {
     ctx.font = `800 ${fs}px ${FONT}`;
     widths = toks.map(t => t.f ? Math.max(ctx.measureText(t.f[0]).width, ctx.measureText(t.f[1]).width) + 10 : ctx.measureText(t.t).width + 14);
     total = widths.reduce((a, b) => a + b, 0) + 18;
-    if (total <= maxW || fs <= 12) break;
+    if (total <= maxW || fs <= 10) break;
     fs--;
   }
   const bh = fs * 2.5 + 14;
-  let top = capTop - bh - 8;
-  if (top < 2) top = capBottom + 8;   // no room above a cap at the very top
+  const top = Math.max(2, capTop - bh - 8);
   const cy = top + bh / 2, lw = Math.max(2, fs / 9);
   let x = cx - total / 2;
   ctx.save();
