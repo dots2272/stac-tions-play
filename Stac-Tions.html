@@ -255,6 +255,25 @@ body.tutoring .next-board { display: none; }
   .brand h1 { font-size: 22px; }
 }
 .top-btns { display: flex; gap: 8px; }
+/* levels: the picker lists the five levels in order, one big button each (number, name, one short line) */
+.card.levels { max-width: 460px; }
+.lvl-list { display: grid; gap: 8px; }
+.lvl { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 12px; width: 100%; text-align: left;
+  background: var(--chip); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.lvl:hover { border-color: var(--accent); }
+.lvl-num { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: var(--panel);
+  border: 2px solid var(--line); font-family: var(--display); font-weight: 800; font-size: 22px; }
+.lvl-txt b { display: block; font-family: var(--display); font-weight: 800; font-size: 19px; line-height: 1.15; }
+.lvl-txt small { display: block; color: var(--muted); font-size: 14px; line-height: 1.3; }
+.lvl-state { font-size: 13px; font-weight: 800; white-space: nowrap; }
+.lvl.done .lvl-num { background: #2FA66A; border-color: #2FA66A; color: #FFFFFF; }
+.lvl.done .lvl-state { color: var(--good); }
+.lvl.here { border-color: #F6B23C; }
+.lvl.here .lvl-num { background: #F6B23C; border-color: #F6B23C; color: #161B27; }
+.lvl.here .lvl-state { color: #F6B23C; }
+.start-where { display: block; font-family: var(--body); font-size: 14px; font-weight: 700; opacity: 0.9; margin-top: 2px; }
+.welcome-btn.small { font-size: 18px; padding: 10px 18px; background: #EEF2F8; color: #18202E; border: 2px solid #D2DAE6; border-radius: 12px; font-weight: 800; font-family: var(--display); cursor: pointer; }
+@media (max-width: 420px) { .lvl { gap: 9px; padding: 8px 10px; } .lvl-txt b { font-size: 17px; } .lvl-txt small { font-size: 13px; } }
 .rotate { display: none; }
 /* phones: the whole game fits on one screen, with no keyboard help and no Down button */
 @media (max-width: 600px) {
@@ -372,6 +391,7 @@ body.tutoring .next-board { display: none; }
     <h1>Stac-Tions</h1>
   </div>
   <div class="top-btns">
+    <button class="ghost-btn" id="levelBtn" type="button" aria-label="Choose a level">Level 1</button>
     <button class="ghost-btn" id="pauseBtn" type="button">Pause</button>
   </div>
 </header>
@@ -421,7 +441,8 @@ body.tutoring .next-board { display: none; }
     <h2 id="welcomeTitle">Welcome to Stac-Tions!</h2>
     <div class="welcome-btns">
       <button type="button" class="tutorial-btn welcome-btn" id="demoBtn">Learn <span class="nowrap">How-To-Play</span></button>
-      <button type="button" class="primary welcome-btn" id="startBtn">Start Stacking!</button>
+      <button type="button" class="primary welcome-btn" id="startBtn">Start Stacking!<span class="start-where" id="startWhere" hidden></span></button>
+      <button type="button" class="welcome-btn small" id="chooseBtn">Choose a Level</button>
     </div>
     <p class="copy">© 2026 Just Delve In™. All rights reserved.</p>
   </div>
@@ -536,11 +557,18 @@ body.tutoring .next-board { display: none; }
       <button class="secondary" id="tilesSay" type="button">🔊 Read to me</button>
     </div>
   </div>
+  <!-- levels: go to any level; a check marks the ones finished, and "You're here" the one in progress -->
+  <div class="card levels" id="levelsPanel" role="dialog" aria-labelledby="levelsTitle" hidden>
+    <h2 id="levelsTitle">Choose a Level</h2>
+    <div class="lvl-list" id="lvlList"></div>
+    <div class="actions"><button class="secondary" id="levelsBack" type="button">Back</button></div>
+  </div>
   <div class="card" id="pausePanel" role="dialog" aria-labelledby="pauseTitle" hidden>
     <h2 id="pauseTitle">Paused</h2>
     <div class="actions">
       <button class="primary" id="resumeBtn" type="button">Resume</button>
-      <button class="secondary" id="restartBtn" type="button">Restart</button>
+      <button class="secondary" id="restartBtn" type="button">Restart Level</button>
+      <button class="secondary" id="levelsBtn" type="button">Levels</button>
       <button class="secondary" id="settingsBtn" type="button">How To Play</button>
     </div>
     <p class="copy">© 2026 Just Delve In™. All rights reserved.</p>
@@ -573,6 +601,15 @@ const LEVELS = [
   { d: ALL_D, cap: 20, nOne: false, name: 'Every fraction' }
 ];
 const ROUNDS_PER_LEVEL = 3;
+// the five levels: each is a part of the game, in the order it is played, and starts at that part's first board.
+// Level 5 (number tiles) also opens on its own after TILE_STREAK perfect boards in a row, as before.
+const LVL = [
+  { name: 'Stacks', sub: 'Make the stacks the same height', round: 1 },
+  { name: "Meet the X's", sub: "Watch the X's get counted", round: STACK_ROUNDS + 1 },
+  { name: "Count the X's", sub: "Type how many X's are in each stack", round: STACK_ROUNDS + X_SAMPLES + 1 },
+  { name: 'Add & Subtract', sub: 'Add and subtract the two fractions', round: STACK_ROUNDS + X_BEFORE_POPUP + 1 },
+  { name: 'Number Tiles', sub: 'Stack fraction tiles', round: STACK_ROUNDS + X_BEFORE_POPUP + 1, tiles: true }
+];
 const H_PARTS = 20;               // board height, in blocks (every part is one block tall)
 const DROP_SPEED = 9;   // parts per second as a pack falls: quick, but slow enough to watch
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -883,11 +920,14 @@ function nextRound() {
   if (G.flash && fillRound()) G.streak = G.miss ? 0 : (G.streak || 0) + 1;
   const toTiles = !G.tiles && (G.streak || 0) >= TILE_STREAK;
   if (toTiles) G.tiles = true;
+  const before = curLevel();
   if (S.mode === 'levels') {
     if (G.round >= ROUNDS_PER_LEVEL) { G.level++; G.round = 1; }
     else G.round++;
   } else G.round++;
   newRound(false); resumeView();
+  if (curLevel() > before) for (let n = before; n < curLevel(); n++) markDone(n);   // moved up a level: the one before is finished
+  saveProgress();
   // the first board with X's: say so before it starts (the packs wait to fall until the player is ready)
   // first a look back (denominator, done) and ahead (numerator, next), then the X's pop-up
   if (G.round === STACK_ROUNDS + 1) { G.paused = true; showPanel('denom'); }
@@ -1008,11 +1048,12 @@ function showPanel(which) {
   $('#welcomePanel').hidden = which !== 'welcome';
   $('#startPanel').hidden = which !== 'start';
   $('#pausePanel').hidden = which !== 'pause';
+  $('#levelsPanel').hidden = which !== 'levels';
   $('#roundBox').hidden = which !== 'round';
   $('#denomPanel').hidden = which !== 'denom';
   $('#stagePanel').hidden = which !== 'stage';
   $('#tilesPanel').hidden = which !== 'tiles';
-  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', denom: '#denomGo', stage: '#stageGo', tiles: '#tilesGo' }[which];
+  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', levels: '#lvlList .here, #lvlList .lvl', denom: '#denomGo', stage: '#stageGo', tiles: '#tilesGo' }[which];
   if (focusEl) setTimeout(() => $(focusEl).focus(), 0);
 }
 // the problems now live in the pop-up, so there is nothing to position on the board
@@ -1098,7 +1139,7 @@ function pause() {
 function resumeView() { G.paused = false; showPanel(null); $('#pauseBtn').textContent = 'Pause'; }
 $('#pauseBtn').addEventListener('click', () => { if (G && G.paused && !G.demo) resumeView(); else pause(); });
 $('#resumeBtn').addEventListener('click', resumeView);
-$('#restartBtn').addEventListener('click', start);
+$('#restartBtn').addEventListener('click', () => startLevel(curLevel()));   // this level, from its first board
 $('#nextBtn').addEventListener('click', nextRound);
 $('#retryBtn').addEventListener('click', () => { newRound(true); resumeView(); });
 // the directions screen has one page (2 = how to play): the tutorial, or straight into a game
@@ -1114,7 +1155,75 @@ $('#startBtn').addEventListener('click', start);
 $('#demoBtn').addEventListener('click', () => startTutorial(true));
 $('#settingsBtn').addEventListener('click', toHowTo);
 $('#returnBtn').addEventListener('click', start);
-function start() { newGame(); resumeView(); }
+// the level the board in play belongs to (1 to 5)
+function curLevel() {
+  if (!G || !G.kinds) return 1;
+  if (G.tiles) return 5;
+  for (let n = LVL.length - 1; n >= 1; n--) if (!LVL[n].tiles && G.round >= LVL[n].round) return n + 1;
+  return 1;
+}
+// progress, kept on this device: the board to come back to, and which levels are finished
+const PROG_KEY = 'stactions-progress';
+let P = { round: 1, tiles: false, streak: 0, score: 0, done: [] };
+try { Object.assign(P, JSON.parse(localStorage.getItem(PROG_KEY) || '{}')); } catch (e) {}
+const hasProgress = () => P.round > 1 || P.tiles || P.score > 0;
+function saveProgress() {
+  if (!G || G.tut || G.demo) return;
+  P.round = G.round; P.tiles = !!G.tiles; P.streak = G.streak || 0; P.score = G.score || 0;
+  try { localStorage.setItem(PROG_KEY, JSON.stringify(P)); } catch (e) {}
+  updateLevelUI();
+}
+function markDone(n) { if (!P.done.includes(n)) P.done.push(n); }
+// the Level button at the top, and the line under Start Stacking! that says where it picks up
+function updateLevelUI() {
+  const n = G && G.kinds && !G.demo && !G.tut ? curLevel() : (P.tiles ? 5 : levelOfRound(P.round));
+  $('#levelBtn').textContent = 'Level ' + n;
+  const w = $('#startWhere'), pn = P.tiles ? 5 : levelOfRound(P.round);
+  w.hidden = !hasProgress(); w.textContent = `Level ${pn}: ${LVL[pn - 1].name}`;
+}
+function levelOfRound(r) { for (let n = LVL.length - 1; n >= 1; n--) if (!LVL[n].tiles && r >= LVL[n].round) return n + 1; return 1; }
+// start a level from its first board; the level's pop-up (if it has one) comes first, as in the game
+function startLevel(n) {
+  newGame();
+  const L = LVL[n - 1];
+  G.round = L.round; G.tiles = !!L.tiles; G.streak = 0; G.score = P.score || 0;
+  newRound(false); resumeView(); saveProgress();
+  if (n === 2) { G.paused = true; showPanel('denom'); }
+  else if ((n === 3 || n === 4) && !P.done.includes(2)) { G.paused = true; showPanel('stage'); }   // skipped past the X's pop-up
+  else if (n === 5) { G.paused = true; showPanel('tiles'); }
+}
+// Start Stacking! picks up on the board where the player left off (a new board of the same kind)
+function start() {
+  newGame();
+  if (hasProgress()) { G.round = P.round; G.tiles = !!P.tiles; G.streak = P.streak || 0; G.score = P.score || 0; newRound(false); }
+  resumeView(); saveProgress();
+}
+// the level picker: from the welcome screen, the Pause pop-up, or the Level button at the top
+let levelsFrom = 'welcome';
+function showLevels(from) {
+  levelsFrom = from;
+  const here = G && G.kinds && !G.demo && !G.tut ? curLevel() : (hasProgress() ? (P.tiles ? 5 : levelOfRound(P.round)) : 0);
+  $('#lvlList').innerHTML = LVL.map((L, i) => {
+    const n = i + 1, done = P.done.includes(n), isHere = n === here;
+    const state = isHere ? "You're here" : done ? '✓ Done' : '';
+    return `<button type="button" class="lvl${done ? ' done' : ''}${isHere ? ' here' : ''}" data-level="${n}">
+      <span class="lvl-num">${done && !isHere ? '✓' : n}</span>
+      <span class="lvl-txt"><b>Level ${n}: ${L.name}</b><small>${L.sub}</small></span>
+      <span class="lvl-state">${state}</span></button>`;
+  }).join('');
+  showPanel('levels');
+}
+$('#lvlList').addEventListener('click', e => { const b = e.target.closest('.lvl'); if (b) startLevel(+b.dataset.level); });
+$('#levelsBack').addEventListener('click', () => showPanel(levelsFrom));
+$('#chooseBtn').addEventListener('click', () => showLevels('welcome'));
+$('#levelsBtn').addEventListener('click', () => showLevels('pause'));
+$('#levelBtn').addEventListener('click', () => {
+  if (!G || G.demo || G.tut) return showLevels('welcome');
+  if (!$('#roundBox').hidden) return showLevels('round');   // a board's result is open: Back returns to it
+  if (!G.paused) { G.paused = true; $('#pauseBtn').textContent = 'Resume'; }
+  showLevels('pause');
+});
+updateLevelUI();
 
 // ---------- interactive tutorial: the How To Play steps, done for real on a 1/2 and 2/3 round ----------
 const TUT = [null,
