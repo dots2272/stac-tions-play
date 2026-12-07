@@ -329,11 +329,8 @@ body.tutoring .next-board { display: none; }
 .chart td.cur > span { position: relative; z-index: 2; font-weight: 800; transform: scale(1.35); box-shadow: 0 0 0 3px #F6B23C; animation: curIn 0.35s ease; }
 @keyframes curIn { from { transform: scale(1); } to { transform: scale(1.35); } }
 /* the Stack row (all round) and the current Pack column, in a light shade of the stack's color; where they cross is darker */
-#chartL td.rowlit { background: rgba(94,224,240,0.38); } #chartR td.rowlit { background: rgba(255,138,216,0.38); }
-/* the Pack column (how many packs so far) is yellow on both charts, wherever it moves */
-.chart td.collit { background: rgba(246,178,60,0.42); }
-.chart td.rowlit.collit { background: rgba(246,178,60,0.8); }
-#chartL th.ctop.lit > span, #chartR th.ctop.lit > span { background: #F6B23C; color: #161B27; }
+#chartL td.rowlit, #chartL td.collit { background: rgba(94,224,240,0.38); } #chartR td.rowlit, #chartR td.collit { background: rgba(255,138,216,0.38); }
+#chartL td.rowlit.collit { background: rgba(94,224,240,0.75); } #chartR td.rowlit.collit { background: rgba(255,138,216,0.75); }
 .chart td.rowlit, .chart td.collit { color: var(--ink); font-weight: 800; transition: background 0.3s; }
 /* at the match: the two factors and their product are enlarged and highlighted until the next round; only the product moves (it pulses) */
 .chart th.factor > span, .chart td.prod > span { position: relative; z-index: 2; font-weight: 800; transform: scale(1.45); }
