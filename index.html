@@ -16,6 +16,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Stac-Tions">
+<!-- Stac-Tions © 2026 Just Delve In™. All rights reserved. -->
+<meta name="copyright" content="© 2026 Just Delve In™. All rights reserved.">
+<meta name="author" content="Just Delve In">
 <style>
 @font-face { font-family: "Baloo 2"; font-style: normal; font-weight: 400 800; font-display: swap; src: url("fonts/baloo2-latin.woff2") format("woff2"); }
 @font-face { font-family: "Atkinson Hyperlegible"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/atkinson-400-latin.woff2") format("woff2"); }
@@ -225,6 +228,9 @@ body.tutoring .next-board { display: none; }
 .card.welcome { background: #FFFFFF; border-color: #FFFFFF; max-width: 420px; padding: 36px 28px; justify-items: center; }
 .card.welcome h2 { text-align: center; font-size: 34px; color: #161B27; }
 .nowrap { white-space: nowrap; }
+/* the copyright line: small and quiet, on the welcome and pause pop-ups only, never on the board */
+.copy { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-align: center; }
+.card.welcome .copy { color: #5A6578; }
 .welcome-btns { display: grid; gap: 12px; width: 100%; max-width: 340px; }
 .welcome-btn { font-size: 22px; padding: 16px 22px; line-height: 1.2; text-wrap: balance; }
 #startPanel .page { display: grid; gap: 16px; }
@@ -427,6 +433,7 @@ body.tutoring .next-board { display: none; }
       <button type="button" class="tutorial-btn welcome-btn" id="demoBtn">Learn <span class="nowrap">How-To-Play</span></button>
       <button type="button" class="primary welcome-btn" id="startBtn">Start Stacking!</button>
     </div>
+    <p class="copy">© 2026 Just Delve In™. All rights reserved.</p>
   </div>
   <div class="card work roundbox" id="roundBox" role="dialog" aria-labelledby="roundTitle" hidden>
     <!-- one problem at a time: the subtraction appears once the addition is solved; each hint sits under its own problem -->
@@ -546,6 +553,7 @@ body.tutoring .next-board { display: none; }
       <button class="secondary" id="restartBtn" type="button">Restart</button>
       <button class="secondary" id="settingsBtn" type="button">How To Play</button>
     </div>
+    <p class="copy">© 2026 Just Delve In™. All rights reserved.</p>
   </div>
 
 </div>
