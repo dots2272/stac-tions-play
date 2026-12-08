@@ -264,7 +264,18 @@ body.tutoring .next-board { display: none; }
 @media (max-width: 420px) {
   .brand h1 { font-size: 22px; }
 }
-.top-btns { display: flex; gap: 8px; }
+.top-btns { display: flex; gap: 8px; align-items: center; }
+/* the live score: this level's right and wrong answers so far */
+.live { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px; border-radius: 10px; background: var(--panel); border: 2px solid var(--line);
+  font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.live .r-ok, .live .r-no { display: inline-flex; gap: 4px; }
+.live.bump { animation: liveBump 0.35s ease; }
+@keyframes liveBump { 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .live.bump { animation: none; } }
+@media (max-width: 420px) { .live { padding: 5px 8px; gap: 7px; font-size: 14px; } .top-btns { gap: 6px; } .top-btns .ghost-btn { padding: 6px 10px; } }
+.top-btns .ghost-btn { white-space: nowrap; }
+/* narrow phones: the logo stays, the title text makes room for the score (the welcome screen shows the name) */
+@media (max-width: 400px) { .brand h1 { display: none; } }
 /* levels: the picker lists the five levels in order, one big button each (number, name, one short line) */
 .card.levels { max-width: 460px; }
 .lvl-list { display: grid; gap: 8px; }
@@ -462,6 +473,7 @@ body.tutoring .next-board { display: none; }
     <h1>Stac-Tions</h1>
   </div>
   <div class="top-btns">
+    <span class="live" id="liveScore" aria-live="polite" hidden></span>
     <button class="ghost-btn" id="levelBtn" type="button" aria-label="Choose a level">Level 1</button>
     <button class="ghost-btn" id="pauseBtn" type="button">Pause</button>
   </div>
@@ -1297,6 +1309,17 @@ function logQ(e) {
   RES.push({ ...e, l: curLevel(), t: Math.round(e.t * 10) / 10, at: Date.now() });
   if (RES.length > RES_MAX) RES = RES.slice(-RES_MAX);
   try { localStorage.setItem(RES_KEY, JSON.stringify(RES)); } catch (err) {}
+  updateLive(true);
+}
+// the live score at the top: right and wrong answers in this level so far (each answer counts once it is finished)
+function updateLive(bump) {
+  const el = $('#liveScore');
+  if (!G || G.tut || G.demo || !G.ls) { el.hidden = true; return; }
+  const rs = RES.filter(e => e.at >= G.ls.at && e.l === G.ls.level), right = rs.filter(e => e.m === 0).length, wrong = rs.length - right;
+  el.innerHTML = `<span class="r-ok">✓ ${right}</span><span class="r-no">✗ ${wrong}</span>`;
+  el.setAttribute('aria-label', `This level: ${right} right, ${wrong} wrong`);
+  el.hidden = false;
+  if (bump) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 }
 // a question is right when the first try was right (no misses), and wrong when it took more than one try
 const isRight = r => r.m === 0;
@@ -1426,7 +1449,7 @@ function saveProgress() {
   if (!G || G.tut || G.demo) return;
   P.round = G.round; P.tiles = !!G.tiles; P.streak = G.streak || 0; P.score = G.score || 0; P.ls = G.ls || null;
   try { localStorage.setItem(PROG_KEY, JSON.stringify(P)); } catch (e) {}
-  updateLevelUI();
+  updateLevelUI(); updateLive();
 }
 function markDone(n) { if (!P.done.includes(n)) P.done.push(n); }
 // the Level button at the top, and the line under Start Stacking! that says where it picks up
@@ -1515,14 +1538,14 @@ function tutStep(n) {
   if (n === 1 || done) setTimeout(() => $('#coachNext').focus({ preventScroll: true }), 0);
 }
 function startTutorial(auto) {
-  newGame();
+  newGame(); updateLive();
   G.kinds = [{ n: 0, d: 2 }, { n: 0, d: 3 }];
   newRound(true);
   G.tut = { step: 1, auto: auto === true, wait: DEMO_WAIT };
   resumeView(); showCoach(true); tutStep(1); updateHUD();
 }
 // leaving the demo goes back to the welcome screen; leaving the tutorial, to How To Play
-function endTutorial() { const auto = G.tut && G.tut.auto; demoGame(); if (auto) showPanel('welcome'); else toHowTo(); }
+function endTutorial() { const auto = G.tut && G.tut.auto; demoGame(); updateLive(); if (auto) showPanel('welcome'); else toHowTo(); }
 $('#tutorialBtn').addEventListener('click', () => startTutorial(false));
 $('#coachNext').addEventListener('click', () => { if (G.tut.step === 1) tutStep(2); else start(); });
 $('#coachAgain').addEventListener('click', () => startTutorial(G.tut && G.tut.auto));
