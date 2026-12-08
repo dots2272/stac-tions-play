@@ -273,10 +273,46 @@ body.tutoring .next-board { display: none; }
 .lvl.here .lvl-state { color: #F6B23C; }
 /* results: time on each question, with fast answers flagged */
 .card.results { max-width: 640px; }
-.res-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.res-sum { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .res-sum div { background: var(--chip); border-radius: 12px; padding: 8px; text-align: center; font-size: 13px; color: var(--muted); font-weight: 700; }
 .res-sum b { display: block; font-family: var(--display); font-size: 24px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
 .res-sum .fastn b { color: #D9822B; }
+/* score by level: right (first try) and wrong (needed another try), and the percent right */
+.lvl-scores { width: 100%; border-collapse: collapse; font-size: 14px; }
+.lvl-scores th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.lvl-scores td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.lvl-scores .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lvl-scores td.none { color: var(--muted); }
+.r-ok { color: #1E9E5C; font-weight: 800; } .r-no { color: #D64545; font-weight: 800; }
+.pct { display: inline-block; min-width: 52px; text-align: center; border-radius: 8px; padding: 2px 8px; font-weight: 800; color: #161B27; }
+.pct.hi { background: #8EE0B4; } .pct.mid { background: #F9D27A; } .pct.lo { background: #F7A79C; }
+.lvl-score { display: block; font-size: 12px; font-weight: 700; color: var(--muted); text-align: right; margin-top: 2px; }
+@media (max-width: 480px) { .res-sum { grid-template-columns: repeat(2, 1fr); } .lvl-scores { font-size: 13px; } .lvl-scores th, .lvl-scores td { padding: 6px 5px; } }
+.res-tabs { display: flex; gap: 6px; border-bottom: 2px solid var(--line); }
+.tab { background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; padding: 8px 12px; font-weight: 800; color: var(--muted); cursor: pointer; }
+.tab.on { color: var(--ink); border-bottom-color: var(--accent); }
+.ans-view { display: grid; gap: 12px; }
+.ans-view .res-wrap { max-height: min(30vh, 280px); }
+.rep-view { padding: 4px 12px; font-size: 13px; }
+.card.report { max-width: 560px; }
+.rep-sub { font-weight: 700; }
+.rep-name { display: flex; align-items: center; gap: 10px; font-weight: 800; }
+.rep-name input { flex: 1; font: inherit; font-weight: 700; padding: 8px 10px; border-radius: 10px; border: 2px solid var(--line); background: var(--chip); color: var(--ink); min-width: 0; }
+.rep-score { display: flex; align-items: center; gap: 14px; background: var(--chip); border-radius: 14px; padding: 10px 16px; }
+.rep-score b .pct { font-family: var(--display); font-size: 40px; line-height: 1.1; padding: 2px 12px; border-radius: 12px; }
+.rep-score span#repOf { font-weight: 700; color: var(--muted); }
+.rep-table { border: 1px solid var(--line); border-radius: 12px; border-collapse: separate; border-spacing: 0; overflow: hidden; }
+.rep-table tr:last-child td { border-bottom: 0; }
+.rep-facts { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 480px) { .rep-facts { grid-template-columns: repeat(2, 1fr); } .rep-score b .pct { font-size: 32px; } }
+/* printing the report: only the report, without its buttons */
+@media print {
+  body * { visibility: hidden !important; }
+  #reportPanel, #reportPanel * { visibility: visible !important; }
+  #reportPanel { position: absolute; left: 0; top: 0; max-width: none; width: 100%; box-shadow: none; border: 0; }
+  #reportPanel .actions { display: none !important; }
+  .modal { position: static; background: none; }
+}
 .res-wrap { max-height: min(48vh, 420px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
 .res-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .res-table th { position: sticky; top: 0; background: var(--panel); text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); }
@@ -588,12 +624,32 @@ body.tutoring .next-board { display: none; }
     <div class="lvl-list" id="lvlList"></div>
     <div class="actions"><button class="secondary" id="levelsBack" type="button">Back</button></div>
   </div>
+  <!-- the teacher report: shown at the end of each level, and saved (Results, Level Reports) -->
+  <div class="card report" id="reportPanel" role="dialog" aria-labelledby="repTitle" hidden>
+    <div><span class="stage-tag done" id="repTag">Level 1 complete!</span></div>
+    <h2 id="repTitle">Teacher Report</h2>
+    <p class="rep-sub" id="repSub"></p>
+    <label class="rep-name">Student <input id="repName" type="text" maxlength="40" autocomplete="off" placeholder="Type your name"></label>
+    <div class="rep-score"><b id="repPct"></b><span id="repOf"></span></div>
+    <table class="res-table rep-table"><thead><tr><th>Skill</th><th class="num">Right</th><th class="num">Wrong</th><th class="num">Score</th></tr></thead><tbody id="repSkills"></tbody></table>
+    <div class="res-sum rep-facts" id="repFacts"></div>
+    <p class="res-note">Right = right on the first try. Wrong = it took more than one try (on a board, any tap on the taller stack).</p>
+    <div class="actions"><button class="primary" id="repGo" type="button">Continue</button><button class="secondary" id="repPrint" type="button">Print</button></div>
+    <p class="copy">© 2026 Just Delve In™. All rights reserved.</p>
+  </div>
   <!-- results: how long each question took (paused time is not counted), with suspiciously fast answers flagged -->
   <div class="card results" id="resultsPanel" role="dialog" aria-labelledby="resultsTitle" hidden>
     <h2 id="resultsTitle">Results</h2>
+    <div class="res-tabs" role="tablist"><button type="button" role="tab" class="tab on" id="tabRep" aria-selected="true">Level Reports</button><button type="button" role="tab" class="tab" id="tabAns" aria-selected="false">All Answers</button></div>
+    <div id="repView">
+      <div class="res-wrap"><table class="res-table"><thead><tr><th>Date</th><th>Student</th><th>Level</th><th class="num">Score</th><th></th></tr></thead><tbody id="repList"></tbody></table></div>
+    </div>
+    <div class="ans-view" id="ansView" hidden>
     <div class="res-sum" id="resSum"></div>
-    <div class="res-wrap"><table class="res-table"><thead><tr><th>Level</th><th>Question</th><th>Answer</th><th class="num">Time</th><th class="num">Misses</th><th></th></tr></thead><tbody id="resBody"></tbody></table></div>
-    <p class="res-note"><span class="flag">⚡ Fast</span> = the first try came too quickly to have really counted or added (under 2 seconds for X's, under 3 for adding or subtracting).</p>
+    <table class="lvl-scores" id="lvlScores"></table>
+    <div class="res-wrap"><table class="res-table"><thead><tr><th>Level</th><th>Question</th><th>Answer</th><th class="num">Time</th><th>Result</th><th></th></tr></thead><tbody id="resBody"></tbody></table></div>
+    <p class="res-note"><span class="r-ok">✓ Right</span> = right on the first try. <span class="r-no">✗ Wrong</span> = it took more than one try (on a board, a tap on the taller stack). <span class="flag">⚡ Fast</span> = the first try came too quickly to have really counted or added (under 2 seconds for X's, under 3 for adding or subtracting).</p>
+    </div>
     <div class="actions"><button class="primary" id="resultsBack" type="button">Back</button><button class="secondary" id="resultsClear" type="button">Clear Results</button></div>
   </div>
   <div class="card" id="pausePanel" role="dialog" aria-labelledby="pauseTitle" hidden>
@@ -764,7 +820,8 @@ function land() {
 function matched(h) {
   G.done = true;
   const [k0, k1] = G.kinds, c0 = G.cols[0].count, c1 = G.cols[1].count;
-  if (G.bStart != null) logQ({ q: plainRound() ? `Match stacks of ${k0.d} and ${k1.d}` : `Match ${k0.n}/${k0.d} and ${k1.n}/${k1.d}`,
+  if (G.ls && !G.tut) G.ls.boards++;
+  if (G.bStart != null) logQ({ k: 'board', q: plainRound() ? `Match stacks of ${k0.d} and ${k1.d}` : `Match ${k0.n}/${k0.d} and ${k1.n}/${k1.d}`,
     a: `${h} tall`, t: clock - G.bStart, m: G.mistakes });   // boards are not flagged: every pack has to fall, so a board cannot be rushed
   const stars = G.mistakes === 0 ? 3 : G.mistakes <= 2 ? 2 : 1;
   const pts = 100 * stars * (S.mode === 'practice' ? 1 : G.level);
@@ -903,7 +960,7 @@ function finishRow(op, html) {
   const q = G.cq && G.cq[op];
   if (q && !G.combined[op]) {
     const h = G.flash.h, [a, b] = combineAB(op), want = op === 'add' ? a + b : a - b, g = gcd(want, h);
-    logQ({ q: `${a}/${h} ${op === 'add' ? '+' : '−'} ${b}/${h}`, a: h / g === 1 ? String(want / g) : `${want / g}/${h / g}`, t: clock - q.t0, m: q.m, fast: q.first != null && q.first < FAST_OP });
+    logQ({ k: op, q: `${a}/${h} ${op === 'add' ? '+' : '−'} ${b}/${h}`, a: h / g === 1 ? String(want / g) : `${want / g}/${h / g}`, t: clock - q.t0, m: q.m, fast: q.first != null && q.first < FAST_OP });
     if (op === 'add') G.cq.sub = { t0: clock, first: null, m: 0 };   // the subtraction appears now
   }
   if (!G.combined[op]) {
@@ -971,12 +1028,20 @@ function nextRound() {
   } else G.round++;
   newRound(false); resumeView();
   if (curLevel() > before) for (let n = before; n < curLevel(); n++) markDone(n);   // moved up a level: the one before is finished
+  // a level ends when the next one starts; Level 5 ends after L5_BOARDS boards (and can then be played again)
+  const l5done = before === 5 && G.ls && G.ls.boards >= L5_BOARDS;
+  let report = null;
+  if ((curLevel() > before || l5done) && G.ls && G.ls.level === before) {
+    report = makeReport();
+    if (l5done) markDone(5);
+    G.ls = newLs(curLevel());
+  }
   saveProgress();
   // the first board with X's: say so before it starts (the packs wait to fall until the player is ready)
-  // first a look back (denominator, done) and ahead (numerator, next), then the X's pop-up
-  if (G.round === STACK_ROUNDS + 1) { G.paused = true; showPanel('denom'); }
-  // the switch to number tiles, the same way
-  if (toTiles) { G.paused = true; showPanel('tiles'); }
+  // first a look back (denominator, done) and ahead (numerator, next), then the X's pop-up; the switch to number tiles, the same way
+  const next = G.round === STACK_ROUNDS + 1 ? 'denom' : toTiles ? 'tiles' : null;
+  if (report) { G.paused = true; showReport(report, next, null); }   // the teacher report comes first
+  else if (next) { G.paused = true; showPanel(next); }
 }
 $('#tilesGo').addEventListener('click', () => { if (window.speechSynthesis) speechSynthesis.cancel(); resumeView(); });
 const TILES_SAY = "Now packs are number tiles! A tile shows the fraction. The top number is the X's. "
@@ -1009,6 +1074,7 @@ $('#stageSay').addEventListener('click', () => {
 
 function update(dt) {
   if (!G || G.paused) return;
+  if (G.ls) G.ls.time += dt;   // time on this level
   clock += dt;   // the question timer: frames stop in a hidden tab, and paused time is skipped
   for (const f of G.fx) f.t += dt;
   G.fx = G.fx.filter(f => f.t < f.dur);
@@ -1095,11 +1161,12 @@ function showPanel(which) {
   $('#pausePanel').hidden = which !== 'pause';
   $('#levelsPanel').hidden = which !== 'levels';
   $('#resultsPanel').hidden = which !== 'results';
+  $('#reportPanel').hidden = which !== 'report';
   $('#roundBox').hidden = which !== 'round';
   $('#denomPanel').hidden = which !== 'denom';
   $('#stagePanel').hidden = which !== 'stage';
   $('#tilesPanel').hidden = which !== 'tiles';
-  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', levels: '#lvlList .here, #lvlList .lvl', results: '#resultsBack', denom: '#denomGo', stage: '#stageGo', tiles: '#tilesGo' }[which];
+  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', levels: '#lvlList .here, #lvlList .lvl', results: '#resultsBack', report: '#repGo', denom: '#denomGo', stage: '#stageGo', tiles: '#tilesGo' }[which];
   if (focusEl) setTimeout(() => $(focusEl).focus(), 0);
 }
 // the problems now live in the pop-up, so there is nothing to position on the board
@@ -1157,7 +1224,7 @@ function checkFill(i) {
   }
   f.box[i] = { ok: true };
   el.hidden = true;
-  if (q) logQ({ q: tileRound() ? `New top number, ${side} stack` : `X's in the ${side} stack`, a: String(f.ans[i]), t: clock - q.t0, m: q.m, fast: q.first < FAST_X });
+  if (q) logQ({ k: 'x', q: tileRound() ? `New top number, ${side} stack` : `X's in the ${side} stack`, a: String(f.ans[i]), t: clock - q.t0, m: q.m, fast: q.first < FAST_X });
   const oq = f.q && f.q[1 - i];
   if (oq && oq.first == null && !f.box[1 - i].ok) oq.t0 = clock;   // the other answer's timer starts once this one is done
   const other = f.box[1 - i];
@@ -1221,22 +1288,107 @@ function logQ(e) {
   if (RES.length > RES_MAX) RES = RES.slice(-RES_MAX);
   try { localStorage.setItem(RES_KEY, JSON.stringify(RES)); } catch (err) {}
 }
+// a question is right when the first try was right (no misses), and wrong when it took more than one try
+const isRight = r => r.m === 0;
+function levelScores() {
+  return LVL.map((L, i) => {
+    const rs = RES.filter(r => r.l === i + 1), right = rs.filter(isRight).length;
+    return { n: rs.length, right, wrong: rs.length - right, pct: rs.length ? Math.round(100 * right / rs.length) : null };
+  });
+}
+const pctHTML = p => p == null ? '—' : `<span class="pct ${p >= 80 ? 'hi' : p >= 60 ? 'mid' : 'lo'}">${p}%</span>`;
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let resultsFrom = 'pause';
+// ---------- the teacher report: made at the end of each level, from that level's answers ----------
+const SKILLS = [['board', 'Picking the shorter stack'], ['x', 'Finding the top number'], ['add', 'Adding fractions'], ['sub', 'Subtracting fractions']];
+// answers logged before skills were recorded: work the skill out from the question
+const skillOf = r => r.k || (r.q.startsWith('Match') ? 'board' : r.q.includes('+') ? 'add' : r.q.includes('−') ? 'sub' : 'x');
+const L5_BOARDS = 5;   // Level 5 has no next level, so it ends (and reports) after this many boards
+const newLs = n => ({ level: n, at: Date.now(), time: 0, boards: 0 });
+const REP_KEY = 'stactions-reports', NAME_KEY = 'stactions-name';
+let REPS = [];
+try { REPS = JSON.parse(localStorage.getItem(REP_KEY) || '[]'); if (!Array.isArray(REPS)) REPS = []; } catch (e) { REPS = []; }
+let studentName = '';
+try { studentName = localStorage.getItem(NAME_KEY) || ''; } catch (e) {}
+const saveReps = () => { try { REPS = REPS.slice(-100); localStorage.setItem(REP_KEY, JSON.stringify(REPS)); } catch (e) {} };
+function makeReport() {
+  const ls = G.ls, n = ls.level;
+  const rs = RES.filter(e => e.at >= ls.at && e.l === n), typed = rs.filter(e => e.fast != null);
+  const sk = {};
+  for (const [k] of SKILLS) { const a = rs.filter(e => skillOf(e) === k); if (a.length) sk[k] = [a.filter(isRight).length, a.filter(e => !isRight(e)).length]; }
+  const right = rs.filter(isRight).length;
+  const r = { level: n, name: LVL[n - 1].name, student: studentName, start: ls.at, at: Date.now(), time: ls.time, boards: ls.boards,
+    sk, right, wrong: rs.length - right, typed: typed.length,
+    avg: typed.length ? typed.reduce((s, e) => s + e.t, 0) / typed.length : null, fast: typed.filter(e => e.fast).length };
+  REPS.push(r); saveReps();
+  return r;
+}
+const mmss = t => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
+let repShown = null, repAfter = null, repFrom = null;
+function showReport(r, after, from) {
+  repShown = r; repAfter = after; repFrom = from;
+  const total = r.right + r.wrong, pct = total ? Math.round(100 * r.right / total) : null;
+  $('#repTag').textContent = from ? `Level ${r.level}` : `Level ${r.level} complete!`;
+  $('#repSub').textContent = `Level ${r.level}: ${r.name} · ${new Date(r.at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+  $('#repName').value = r.student || '';
+  $('#repPct').innerHTML = pctHTML(pct);
+  $('#repOf').textContent = total ? `${r.right} of ${total} right on the first try` : 'No answers to score in this level';
+  $('#repSkills').innerHTML = SKILLS.filter(([k]) => r.sk[k]).map(([k, label]) => {
+    const [a, b] = r.sk[k];
+    return `<tr><td>${label}</td><td class="num r-ok">${a}</td><td class="num r-no">${b}</td><td class="num">${pctHTML(Math.round(100 * a / (a + b)))}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="res-empty">No answers yet.</td></tr>';
+  $('#repFacts').innerHTML = `<div><b>${r.boards}</b>boards</div><div><b>${mmss(r.time)}</b>time on level</div>`
+    + `<div><b>${r.avg == null ? '—' : r.avg.toFixed(1) + ' s'}</b>average per typed answer</div><div class="fastn"><b>${r.typed ? r.fast : '—'}</b>flagged fast</div>`;
+  $('#repGo').textContent = from ? 'Back' : 'Continue';
+  showPanel('report');
+}
+$('#repName').addEventListener('input', () => {
+  const v = $('#repName').value.slice(0, 40);
+  if (repShown) { repShown.student = v; saveReps(); }
+  if (!repFrom) { studentName = v; try { localStorage.setItem(NAME_KEY, v); } catch (e) {} }   // filled in on the next report too
+});
+$('#repGo').addEventListener('click', () => {
+  if (repFrom) return showResults(repFrom);
+  if (repAfter) showPanel(repAfter); else resumeView();
+});
+$('#repPrint').addEventListener('click', () => { try { window.print(); } catch (e) {} });
+// the saved reports, on the Results screen
+function renderRepList() {
+  $('#repList').innerHTML = REPS.map((r, i) => [r, i]).reverse().map(([r, i]) => {
+    const total = r.right + r.wrong, pct = total ? Math.round(100 * r.right / total) : null;
+    const d = new Date(r.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+    return `<tr><td>${esc(d)}</td><td>${esc(r.student || '—')}</td><td>${r.level}. ${esc(r.name)}</td><td class="num">${pctHTML(pct)}</td><td><button type="button" class="secondary rep-view" data-i="${i}">View</button></td></tr>`;
+  }).join('') || '<tr><td colspan="5" class="res-empty">No reports yet. A report is made each time a level is finished.</td></tr>';
+}
+$('#repList').addEventListener('click', e => { const b = e.target.closest('.rep-view'); if (b) showReport(REPS[+b.dataset.i], null, resultsFrom); });
+function resTab(which) {
+  ['rep', 'ans'].forEach(t => { const b = $('#tab' + (t === 'rep' ? 'Rep' : 'Ans')); b.classList.toggle('on', t === which); b.setAttribute('aria-selected', t === which); });
+  $('#repView').hidden = which !== 'rep'; $('#ansView').hidden = which !== 'ans';
+}
+$('#tabRep').addEventListener('click', () => resTab('rep'));
+$('#tabAns').addEventListener('click', () => resTab('ans'));
 function showResults(from) {
   resultsFrom = from;
   const typed = RES.filter(r => r.fast != null), fast = RES.filter(r => r.fast).length;
   const avg = typed.length ? typed.reduce((s, r) => s + r.t, 0) / typed.length : 0;
-  $('#resSum').innerHTML = `<div><b>${RES.length}</b>questions</div><div><b>${typed.length ? avg.toFixed(1) + ' s' : '—'}</b>average per answer</div><div class="fastn"><b>${fast}</b>flagged fast</div>`;
+  const right = RES.filter(isRight).length, all = RES.length ? Math.round(100 * right / RES.length) : null;
+  $('#resSum').innerHTML = `<div><b>${all == null ? '—' : all + '%'}</b>score</div><div><b><span class="r-ok">${right}</span> / <span class="r-no">${RES.length - right}</span></b>right / wrong</div>`
+    + `<div><b>${typed.length ? avg.toFixed(1) + ' s' : '—'}</b>average per answer</div><div class="fastn"><b>${fast}</b>flagged fast</div>`;
+  // the score for each level
+  $('#lvlScores').innerHTML = '<thead><tr><th>Level</th><th class="num">Right</th><th class="num">Wrong</th><th class="num">Score</th></tr></thead><tbody>'
+    + levelScores().map((sc, i) => sc.n
+      ? `<tr><td>${i + 1}. ${esc(LVL[i].name)}</td><td class="num r-ok">${sc.right}</td><td class="num r-no">${sc.wrong}</td><td class="num">${pctHTML(sc.pct)}</td></tr>`
+      : `<tr><td class="none">${i + 1}. ${esc(LVL[i].name)}</td><td class="num none">—</td><td class="num none">—</td><td class="num none">not played</td></tr>`).join('') + '</tbody>';
   // newest first, grouped by day
   let day = '', rows = '';
   for (const r of RES.slice().reverse()) {
     const d = new Date(r.at), dl = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
     if (dl !== day) { day = dl; rows += `<tr class="day"><td colspan="6">${esc(dl)}</td></tr>`; }
-    rows += `<tr${r.fast ? ' class="fast"' : ''}><td>${r.l}</td><td>${esc(r.q)}</td><td>${esc(r.a)}</td><td class="num">${r.t.toFixed(1)} s</td><td class="num">${r.m}</td><td>${r.fast ? '<span class="flag">⚡<span class="ft"> Fast</span></span>' : ''}</td></tr>`;
+    rows += `<tr${r.fast ? ' class="fast"' : ''}><td>${r.l}</td><td>${esc(r.q)}</td><td>${esc(r.a)}</td><td class="num">${r.t.toFixed(1)} s</td><td>${isRight(r) ? '<span class="r-ok">✓ Right</span>' : `<span class="r-no">✗ Wrong</span> <small>(${r.m} ${r.m === 1 ? 'miss' : 'misses'})</small>`}</td><td>${r.fast ? '<span class="flag">⚡<span class="ft"> Fast</span></span>' : ''}</td></tr>`;
   }
   $('#resBody').innerHTML = rows || '<tr><td colspan="6" class="res-empty">No answers yet.</td></tr>';
-  $('#resultsClear').textContent = 'Clear Results'; $('#resultsClear').hidden = !RES.length;
+  renderRepList();
+  $('#resultsClear').textContent = 'Clear All Results'; $('#resultsClear').hidden = !RES.length && !REPS.length;
   showPanel('results');
 }
 $('#resultsBtn').addEventListener('click', () => showResults('pause'));
@@ -1245,7 +1397,7 @@ $('#resultsBack').addEventListener('click', () => showPanel(resultsFrom));
 $('#resultsClear').addEventListener('click', () => {
   const b = $('#resultsClear');
   if (b.textContent !== 'Tap again to clear') { b.textContent = 'Tap again to clear'; return; }
-  RES = []; try { localStorage.removeItem(RES_KEY); } catch (e) {}
+  RES = []; REPS = []; try { localStorage.removeItem(RES_KEY); localStorage.removeItem(REP_KEY); } catch (e) {}
   showResults(resultsFrom);
 });
 // the level the board in play belongs to (1 to 5)
@@ -1262,7 +1414,7 @@ try { Object.assign(P, JSON.parse(localStorage.getItem(PROG_KEY) || '{}')); } ca
 const hasProgress = () => P.round > 1 || P.tiles || P.score > 0;
 function saveProgress() {
   if (!G || G.tut || G.demo) return;
-  P.round = G.round; P.tiles = !!G.tiles; P.streak = G.streak || 0; P.score = G.score || 0;
+  P.round = G.round; P.tiles = !!G.tiles; P.streak = G.streak || 0; P.score = G.score || 0; P.ls = G.ls || null;
   try { localStorage.setItem(PROG_KEY, JSON.stringify(P)); } catch (e) {}
   updateLevelUI();
 }
@@ -1280,6 +1432,7 @@ function startLevel(n) {
   newGame();
   const L = LVL[n - 1];
   G.round = L.round; G.tiles = !!L.tiles; G.streak = 0; G.score = P.score || 0;
+  G.ls = newLs(n);   // a fresh count for this level
   newRound(false); resumeView(); saveProgress();
   if (n === 2) { G.paused = true; showPanel('denom'); }
   else if ((n === 3 || n === 4) && !P.done.includes(2)) { G.paused = true; showPanel('stage'); }   // skipped past the X's pop-up
@@ -1289,6 +1442,8 @@ function startLevel(n) {
 function start() {
   newGame();
   if (hasProgress()) { G.round = P.round; G.tiles = !!P.tiles; G.streak = P.streak || 0; G.score = P.score || 0; newRound(false); }
+  // keep counting the level where it left off, or start the count fresh
+  G.ls = P.ls && P.ls.level === curLevel() ? P.ls : newLs(curLevel());
   resumeView(); saveProgress();
 }
 // the level picker: from the welcome screen, the Pause pop-up, or the Level button at the top
@@ -1296,13 +1451,14 @@ let levelsFrom = 'welcome';
 function showLevels(from) {
   levelsFrom = from;
   const here = G && G.kinds && !G.demo && !G.tut ? curLevel() : (hasProgress() ? (P.tiles ? 5 : levelOfRound(P.round)) : 0);
+  const scores = levelScores();
   $('#lvlList').innerHTML = LVL.map((L, i) => {
-    const n = i + 1, done = P.done.includes(n), isHere = n === here;
+    const n = i + 1, done = P.done.includes(n), isHere = n === here, sc = scores[i];
     const state = isHere ? "You're here" : done ? '✓ Done' : '';
     return `<button type="button" class="lvl${done ? ' done' : ''}${isHere ? ' here' : ''}" data-level="${n}">
       <span class="lvl-num">${done && !isHere ? '✓' : n}</span>
       <span class="lvl-txt"><b>Level ${n}: ${L.name}</b><small>${L.sub}</small></span>
-      <span class="lvl-state">${state}</span></button>`;
+      <span class="lvl-state">${state}${sc.n ? `<span class="lvl-score">${sc.right}/${sc.n} right · ${sc.pct}%</span>` : ''}</span></button>`;
   }).join('');
   showPanel('levels');
 }
