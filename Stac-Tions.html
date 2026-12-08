@@ -271,6 +271,23 @@ body.tutoring .next-board { display: none; }
 .lvl.here { border-color: #F6B23C; }
 .lvl.here .lvl-num { background: #F6B23C; border-color: #F6B23C; color: #161B27; }
 .lvl.here .lvl-state { color: #F6B23C; }
+/* results: time on each question, with fast answers flagged */
+.card.results { max-width: 640px; }
+.res-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.res-sum div { background: var(--chip); border-radius: 12px; padding: 8px; text-align: center; font-size: 13px; color: var(--muted); font-weight: 700; }
+.res-sum b { display: block; font-family: var(--display); font-size: 24px; line-height: 1.1; color: var(--ink); font-variant-numeric: tabular-nums; }
+.res-sum .fastn b { color: #D9822B; }
+.res-wrap { max-height: min(48vh, 420px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+.res-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.res-table th { position: sticky; top: 0; background: var(--panel); text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); padding: 8px; border-bottom: 1px solid var(--line); }
+.res-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.res-table th.num, .res-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.res-table tr.fast td { background: rgba(246,178,60,0.16); }
+.res-table .day td { background: var(--chip); font-weight: 800; font-size: 13px; color: var(--muted); }
+.flag { display: inline-block; background: #F6B23C; color: #161B27; font-weight: 800; font-size: 12px; border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
+@media (max-width: 480px) { .res-table { font-size: 13px; } .res-table th, .res-table td { padding: 6px 5px; } .res-table th { font-size: 10px; letter-spacing: 0.02em; } .res-sum b { font-size: 20px; } .res-table .ft { display: none; } }
+.res-empty { text-align: center; padding: 18px; color: var(--muted); }
+.res-note { font-size: 13px; }
 .start-where { display: block; font-family: var(--body); font-size: 14px; font-weight: 700; opacity: 0.9; margin-top: 2px; }
 .welcome-btn.small { font-size: 18px; padding: 10px 18px; background: #EEF2F8; color: #18202E; border: 2px solid #D2DAE6; border-radius: 12px; font-weight: 800; font-family: var(--display); cursor: pointer; }
 @media (max-width: 420px) { .lvl { gap: 9px; padding: 8px 10px; } .lvl-txt b { font-size: 17px; } .lvl-txt small { font-size: 13px; } }
@@ -371,6 +388,14 @@ body.tutoring .next-board { display: none; }
 .chart th.axis-v span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; margin: 0; padding: 0; }
 @media (prefers-reduced-motion: reduce) { .chart th > span, .chart td > span { animation: none !important; } }
 @media (max-width: 860px) { .side-l { display: none; } .chart table { font-size: clamp(11px, 2.3vw, 20px); } }
+/* mid-size screens (861 to 1060px): the charts stay beside the board but shrink with the window, so they never overlap it */
+@media (min-width: 861px) and (max-width: 1060px) {
+  .app { gap: 16px; grid-template-columns: minmax(0, 330px) auto minmax(0, 330px); }
+  .side-l .chart, .side-r .chart { padding: 10px; }
+  .chart table { font-size: clamp(12px, calc((100vw - 470px) / 30), 20px); border-spacing: 2px; }
+  .chart .axis-col { width: 22px; }
+  .chart th.axis-h, .chart th.axis-v { font-size: 14px; letter-spacing: 0.06em; }
+}
 @media (max-width: 600px) {
   .charts-row .chart { padding: 5px 7px; gap: 2px; }
   .chart .label { font-size: 10px; }
@@ -563,12 +588,21 @@ body.tutoring .next-board { display: none; }
     <div class="lvl-list" id="lvlList"></div>
     <div class="actions"><button class="secondary" id="levelsBack" type="button">Back</button></div>
   </div>
+  <!-- results: how long each question took (paused time is not counted), with suspiciously fast answers flagged -->
+  <div class="card results" id="resultsPanel" role="dialog" aria-labelledby="resultsTitle" hidden>
+    <h2 id="resultsTitle">Results</h2>
+    <div class="res-sum" id="resSum"></div>
+    <div class="res-wrap"><table class="res-table"><thead><tr><th>Level</th><th>Question</th><th>Answer</th><th class="num">Time</th><th class="num">Misses</th><th></th></tr></thead><tbody id="resBody"></tbody></table></div>
+    <p class="res-note"><span class="flag">⚡ Fast</span> = the first try came too quickly to have really counted or added (under 2 seconds for X's, under 3 for adding or subtracting).</p>
+    <div class="actions"><button class="primary" id="resultsBack" type="button">Back</button><button class="secondary" id="resultsClear" type="button">Clear Results</button></div>
+  </div>
   <div class="card" id="pausePanel" role="dialog" aria-labelledby="pauseTitle" hidden>
     <h2 id="pauseTitle">Paused</h2>
     <div class="actions">
       <button class="primary" id="resumeBtn" type="button">Resume</button>
       <button class="secondary" id="restartBtn" type="button">Restart Level</button>
       <button class="secondary" id="levelsBtn" type="button">Levels</button>
+      <button class="secondary" id="resultsBtn" type="button">Results</button>
       <button class="secondary" id="settingsBtn" type="button">How To Play</button>
     </div>
     <p class="copy">© 2026 Just Delve In™. All rights reserved.</p>
@@ -670,7 +704,7 @@ function newRound(same) {
   // every round opens with one pack falling into each column (left, then right); each lights its size on its column's chart
   G.cols = [{ count: 0 }, { count: 0 }]; G.intro = [0, 1]; G.chart = {};
   G.fill = null; hideFill(); G.miss = false;
-  G.drops = 0; G.mistakes = 0; G.warned = false; G.shake = null; G.combined = {}; G.simpStep = {}; G.picOp = null; G.revealed = {}; G.active = null; G.wait = 0.6; G.done = false; G.flash = null; G.toPanel = null;
+  G.drops = 0; G.mistakes = 0; G.bStart = null; G.cq = null; G.warned = false; G.shake = null; G.combined = {}; G.simpStep = {}; G.picOp = null; G.revealed = {}; G.active = null; G.wait = 0.6; G.done = false; G.flash = null; G.toPanel = null;
   showRound(false);
   const [k0, k1] = G.kinds;
   say('Here come the packs!', '');
@@ -712,7 +746,7 @@ function land() {
     // one of the round's first two packs
     G.chart[i] = G.kinds[i].d; updateChart();   // light its size on its own chart
     if (!G.intro.length) {
-      G.intro = null;
+      G.intro = null; G.bStart = clock;   // the board's question starts now: the player can drop packs
       say((G.round === STACK_ROUNDS + 1 && !G.tut ? 'Now the packs have X\'s! ' : tileRound() ? 'Which stack is shorter in numbers? ' : '') + (tileRound() ? 'Stack it!' : 'Which column is shorter? Stack it!'), '');
     }
     updateHUD();
@@ -730,6 +764,8 @@ function land() {
 function matched(h) {
   G.done = true;
   const [k0, k1] = G.kinds, c0 = G.cols[0].count, c1 = G.cols[1].count;
+  if (G.bStart != null) logQ({ q: plainRound() ? `Match stacks of ${k0.d} and ${k1.d}` : `Match ${k0.n}/${k0.d} and ${k1.n}/${k1.d}`,
+    a: `${h} tall`, t: clock - G.bStart, m: G.mistakes });   // boards are not flagged: every pack has to fall, so a board cannot be rushed
   const stars = G.mistakes === 0 ? 3 : G.mistakes <= 2 ? 2 : 1;
   const pts = 100 * stars * (S.mode === 'practice' ? 1 : G.level);
   G.score += pts;
@@ -864,6 +900,12 @@ function showPicture(op) {
   OPS.forEach(drawBlocks);
 }
 function finishRow(op, html) {
+  const q = G.cq && G.cq[op];
+  if (q && !G.combined[op]) {
+    const h = G.flash.h, [a, b] = combineAB(op), want = op === 'add' ? a + b : a - b, g = gcd(want, h);
+    logQ({ q: `${a}/${h} ${op === 'add' ? '+' : '−'} ${b}/${h}`, a: h / g === 1 ? String(want / g) : `${want / g}/${h / g}`, t: clock - q.t0, m: q.m, fast: q.first != null && q.first < FAST_OP });
+    if (op === 'add') G.cq.sub = { t0: clock, first: null, m: 0 };   // the subtraction appears now
+  }
   if (!G.combined[op]) {
     G.combined[op] = true; G.score += 50;
     if (G.score > best) { best = G.score; try { localStorage.setItem('fs-best', String(best)); } catch (e) {} }
@@ -883,12 +925,13 @@ function checkCombine(op) {
   const want = add ? a + b : a - b, m = $('#combineMsg'), row = $(`.combine-work[data-op=${op}]`);
   const sum = `${frHTML(a, h)} ${sign} ${frHTML(b, h)} = ${frHTML(want, h)}`;
   const g = gcd(want, h), sn = want / g, sd = h / g;
+  const q = G.cq && G.cq[op];
   // step 2: the simplest form
   if (G.simpStep[op]) {
     const n = parseInt($(`#sn-${op}`).value, 10), dEl = $(`#sd-${op}`), d = dEl ? parseInt(dEl.value, 10) : 1;
     if (Number.isNaN(n) || Number.isNaN(d)) { m.textContent = 'Fill in the simplest form.'; m.className = 'bad'; focusRow(op); return; }
     if (n !== sn || d !== sd) {
-      G.miss = true;
+      G.miss = true; if (q) q.m++;
       m.innerHTML = `Try again: what number divides both ${want} and ${h}?`; m.className = 'bad'; focusRow(op); return;
     }
     return finishRow(op, `${sum} = ${sd === 1 ? sn : frHTML(sn, sd)}`);
@@ -896,7 +939,8 @@ function checkCombine(op) {
   // step 1: the answer over the common denominator
   const input = $(`#ans-${op}`), v = parseInt(input.value, 10);
   if (Number.isNaN(v)) { m.textContent = 'Fill in the top number.'; m.className = 'bad'; input.focus(); return; }
-  if (v !== want) { G.miss = true; m.innerHTML = `Try again: ${a} ${sign} ${b} = ?`; m.className = 'bad'; input.focus(); return; }
+  if (q && q.first == null) q.first = clock - q.t0;
+  if (v !== want) { G.miss = true; if (q) q.m++; m.innerHTML = `Try again: ${a} ${sign} ${b} = ?`; m.className = 'bad'; input.focus(); return; }
   if (needsSimplify(want, h)) {
     G.simpStep[op] = true;
     input.disabled = true;
@@ -965,6 +1009,7 @@ $('#stageSay').addEventListener('click', () => {
 
 function update(dt) {
   if (!G || G.paused) return;
+  clock += dt;   // the question timer: frames stop in a hidden tab, and paused time is skipped
   for (const f of G.fx) f.t += dt;
   G.fx = G.fx.filter(f => f.t < f.dur);
   if (G.flash) G.flash.t += dt;
@@ -1049,11 +1094,12 @@ function showPanel(which) {
   $('#startPanel').hidden = which !== 'start';
   $('#pausePanel').hidden = which !== 'pause';
   $('#levelsPanel').hidden = which !== 'levels';
+  $('#resultsPanel').hidden = which !== 'results';
   $('#roundBox').hidden = which !== 'round';
   $('#denomPanel').hidden = which !== 'denom';
   $('#stagePanel').hidden = which !== 'stage';
   $('#tilesPanel').hidden = which !== 'tiles';
-  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', levels: '#lvlList .here, #lvlList .lvl', denom: '#denomGo', stage: '#stageGo', tiles: '#tilesGo' }[which];
+  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', levels: '#lvlList .here, #lvlList .lvl', results: '#resultsBack', denom: '#denomGo', stage: '#stageGo', tiles: '#tilesGo' }[which];
   if (focusEl) setTimeout(() => $(focusEl).focus(), 0);
 }
 // the problems now live in the pop-up, so there is nothing to position on the board
@@ -1063,6 +1109,8 @@ function showRound(on) {
   $('#combine').hidden = !(on && G && G.flash);
   if (!on) { if (!$('#roundBox').hidden) showPanel(null); return; }
   showPanel('round');
+  // start the addition's timer the first time the problems appear
+  if (!$('#combine').hidden && G.cq == null) G.cq = { add: { t0: clock, first: null, m: 0 } };
   // focus whatever comes next: the first unsolved problem, then Next round (or Try again when out of room)
   const open = !$('#combine').hidden && OPS.find(o => !G.combined[o]);
   setTimeout(() => open ? focusRow(open) : $($('#nextBtn').hidden ? '#retryBtn' : '#nextBtn').focus({ preventScroll: true }), 0);
@@ -1077,6 +1125,7 @@ function showFill() {
   const m = $('#msg'); m.style.visibility = '';
   say(tileRound() ? 'Type the new top number.' : "Count the X's. Type the number.", '');
   [0, 1].forEach(i => { const el = $('#fill' + i); el.value = ''; el.classList.remove('bad'); el.hidden = false; });
+  G.fill.q = [0, 1].map(() => ({ t0: clock, first: null, m: 0 }));   // a timer for each stack's answer
   setTimeout(() => $('#fill0').focus({ preventScroll: true }), 0);
 }
 function hideFill() { [0, 1].forEach(i => { const el = $('#fill' + i); el.hidden = true; el.blur(); }); }
@@ -1095,8 +1144,10 @@ function placeFill() {
 function checkFill(i) {
   const f = G.fill, el = $('#fill' + i);
   if (!f || f.box[i].ok || el.value === '') return;
-  const side = i ? 'right' : 'left';
+  const side = i ? 'right' : 'left', q = f.q && f.q[i];
+  if (q && q.first == null) q.first = clock - q.t0;   // how long the first try took
   if (+el.value !== f.ans[i]) {
+    if (q) q.m++;
     el.classList.remove('bad'); void el.offsetWidth; el.classList.add('bad');
     G.miss = true;
     const k = G.kinds[i];
@@ -1106,6 +1157,9 @@ function checkFill(i) {
   }
   f.box[i] = { ok: true };
   el.hidden = true;
+  if (q) logQ({ q: tileRound() ? `New top number, ${side} stack` : `X's in the ${side} stack`, a: String(f.ans[i]), t: clock - q.t0, m: q.m, fast: q.first < FAST_X });
+  const oq = f.q && f.q[1 - i];
+  if (oq && oq.first == null && !f.box[1 - i].ok) oq.t0 = clock;   // the other answer's timer starts once this one is done
   const other = f.box[1 - i];
   if (!other.ok) { say(`Yes! Now the <b>${i ? 'left' : 'right'}</b> stack.`, 'good'); $('#fill' + (1 - i)).focus({ preventScroll: true }); return; }
   say(tileRound() ? 'Great job!' : 'Great counting!', 'good');
@@ -1155,6 +1209,45 @@ $('#startBtn').addEventListener('click', start);
 $('#demoBtn').addEventListener('click', () => startTutorial(true));
 $('#settingsBtn').addEventListener('click', toHowTo);
 $('#returnBtn').addEventListener('click', start);
+// ---------- time per question: every board, X count and add/subtract problem, kept on this device ----------
+let clock = 0;                        // seconds of play (paused time and hidden tabs are not counted)
+const FAST_X = 2, FAST_OP = 3;        // a first try quicker than this (seconds) is flagged as too fast to have counted or added
+const RES_KEY = 'stactions-results', RES_MAX = 400;
+let RES = [];
+try { RES = JSON.parse(localStorage.getItem(RES_KEY) || '[]'); if (!Array.isArray(RES)) RES = []; } catch (e) { RES = []; }
+function logQ(e) {
+  if (!G || G.tut || G.demo) return;
+  RES.push({ ...e, l: curLevel(), t: Math.round(e.t * 10) / 10, at: Date.now() });
+  if (RES.length > RES_MAX) RES = RES.slice(-RES_MAX);
+  try { localStorage.setItem(RES_KEY, JSON.stringify(RES)); } catch (err) {}
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let resultsFrom = 'pause';
+function showResults(from) {
+  resultsFrom = from;
+  const typed = RES.filter(r => r.fast != null), fast = RES.filter(r => r.fast).length;
+  const avg = typed.length ? typed.reduce((s, r) => s + r.t, 0) / typed.length : 0;
+  $('#resSum').innerHTML = `<div><b>${RES.length}</b>questions</div><div><b>${typed.length ? avg.toFixed(1) + ' s' : '—'}</b>average per answer</div><div class="fastn"><b>${fast}</b>flagged fast</div>`;
+  // newest first, grouped by day
+  let day = '', rows = '';
+  for (const r of RES.slice().reverse()) {
+    const d = new Date(r.at), dl = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+    if (dl !== day) { day = dl; rows += `<tr class="day"><td colspan="6">${esc(dl)}</td></tr>`; }
+    rows += `<tr${r.fast ? ' class="fast"' : ''}><td>${r.l}</td><td>${esc(r.q)}</td><td>${esc(r.a)}</td><td class="num">${r.t.toFixed(1)} s</td><td class="num">${r.m}</td><td>${r.fast ? '<span class="flag">⚡<span class="ft"> Fast</span></span>' : ''}</td></tr>`;
+  }
+  $('#resBody').innerHTML = rows || '<tr><td colspan="6" class="res-empty">No answers yet.</td></tr>';
+  $('#resultsClear').textContent = 'Clear Results'; $('#resultsClear').hidden = !RES.length;
+  showPanel('results');
+}
+$('#resultsBtn').addEventListener('click', () => showResults('pause'));
+$('#resultsBack').addEventListener('click', () => showPanel(resultsFrom));
+// clearing takes two taps, so it cannot happen by accident
+$('#resultsClear').addEventListener('click', () => {
+  const b = $('#resultsClear');
+  if (b.textContent !== 'Tap again to clear') { b.textContent = 'Tap again to clear'; return; }
+  RES = []; try { localStorage.removeItem(RES_KEY); } catch (e) {}
+  showResults(resultsFrom);
+});
 // the level the board in play belongs to (1 to 5)
 function curLevel() {
   if (!G || !G.kinds) return 1;
