@@ -268,6 +268,30 @@ body.tutoring .next-board { display: none; }
 @media (max-width: 400px) { .brand h1 { display: none; } }
 /* levels: the picker lists the five levels in order, one big button each (number, name, one short line) */
 .card.levels { max-width: 460px; }
+/* vocabulary warm-up: one word at a time, a picture from the game, four choices, then the meaning */
+.card.vocab { max-width: 500px; border: 3px solid #56A8F2; gap: 14px; }
+#vwAsk, #vwDone { display: grid; gap: 14px; }
+.vw-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vw-tag { font-size: 13px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: #1F63C6; background: #DCEBFF; border-radius: 999px; padding: 4px 12px; }
+.vw-dots { display: flex; gap: 5px; }
+.vw-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line); }
+.vw-dots i.ok { background: #2FA66A; } .vw-dots i.no { background: #E0533F; } .vw-dots i.now { background: #56A8F2; box-shadow: 0 0 0 3px rgba(86,168,242,0.35); }
+.vw-pic { display: grid; place-items: center; background: #F7F9FD; border-radius: 14px; padding: 8px; }
+.vw-pic svg { width: 100%; max-width: 300px; height: auto; display: block; }
+.vw-q { font-weight: 800; font-size: 19px; color: var(--ink); line-height: 1.3; text-align: center; margin: 0; }
+.vw-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vw-choice { font: inherit; font-weight: 800; font-size: 17px; padding: 14px 10px; border-radius: 12px; border: 2px solid var(--line); background: var(--chip); color: var(--ink); cursor: pointer; line-height: 1.2; }
+.vw-choice:hover:not(:disabled) { border-color: #56A8F2; }
+.vw-choice:disabled { cursor: default; opacity: 0.55; }
+.vw-choice.right { opacity: 1; border-color: #2FA66A; background: #DDF5E8; color: #13643A; }
+.vw-choice.wrong { opacity: 1; border-color: #E0533F; background: #FCE3DF; color: #9A2A1C; }
+.vw-def { background: var(--chip); border-left: 5px solid #2FA66A; border-radius: 10px; padding: 10px 12px; font-size: 16px; color: var(--ink); line-height: 1.4; }
+.vw-def.no { border-left-color: #E0533F; }
+.vw-def b { font-family: var(--display); }
+.vw-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.vw-score { display: flex; align-items: center; justify-content: center; gap: 14px; background: var(--chip); border-radius: 14px; padding: 10px 16px; font-weight: 700; color: var(--muted); }
+.vw-score .pct { font-family: var(--display); font-size: 38px; line-height: 1.1; }
+@media (max-width: 420px) { .vw-choice { font-size: 15px; padding: 12px 8px; } .vw-q { font-size: 17px; } }
 .lvl-list { display: grid; gap: 8px; }
 .lvl { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 12px; width: 100%; text-align: left;
   background: var(--chip); border: 2px solid var(--line); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
@@ -513,6 +537,7 @@ body.tutoring .next-board { display: none; }
   <div class="card welcome" id="welcomePanel" role="dialog" aria-labelledby="welcomeTitle" hidden>
     <h2 id="welcomeTitle">Welcome to Stac-Tions!</h2>
     <div class="welcome-btns">
+      <button type="button" class="welcome-btn small vocab-btn" id="vocabBtn">Vocabulary Warm-Up</button>
       <button type="button" class="tutorial-btn welcome-btn" id="demoBtn">Learn <span class="nowrap">How-To-Play</span></button>
       <button type="button" class="primary welcome-btn" id="startBtn">Start Stacking!<span class="start-where" id="startWhere" hidden></span></button>
       <button type="button" class="welcome-btn small" id="chooseBtn">Choose a Level</button>
@@ -630,6 +655,23 @@ body.tutoring .next-board { display: none; }
       <button class="secondary" id="tilesSay" type="button">🔊 Read to me</button>
     </div>
   </div>
+  <!-- vocabulary warm-up: the words of the game, each with a picture from the game and four choices -->
+  <div class="card vocab" id="vocabPanel" role="dialog" aria-labelledby="vwTitle" hidden>
+    <div class="vw-top"><span class="vw-tag" id="vwTitle">Vocabulary Warm-Up</span><span class="vw-dots" id="vwDots" aria-hidden="true"></span></div>
+    <div id="vwAsk">
+      <div class="vw-pic" id="vwPic"></div>
+      <p class="vw-q" id="vwQ"></p>
+      <div class="vw-choices" id="vwChoices"></div>
+      <div class="vw-def" id="vwDef" hidden></div>
+      <div class="vw-actions"><button class="primary" id="vwNext" type="button" hidden>Next</button><button class="secondary" id="vwSay" type="button">🔊 Read to me</button></div>
+    </div>
+    <div id="vwDone" hidden>
+      <h2>Warm-up done!</h2>
+      <div class="vw-score" id="vwScore"></div>
+      <div class="res-wrap"><table class="res-table"><thead><tr><th>Word</th><th>Result</th><th class="num">Time</th><th></th></tr></thead><tbody id="vwRows"></tbody></table></div>
+      <div class="vw-actions"><button class="primary" id="vwPlay" type="button">Start Stacking!</button><button class="secondary" id="vwAgain" type="button">Try Again</button><button class="secondary" id="vwBack" type="button">Back</button></div>
+    </div>
+  </div>
   <!-- levels: go to any level; a check marks the ones finished, and "You're here" the one in progress -->
   <div class="card levels" id="levelsPanel" role="dialog" aria-labelledby="levelsTitle" hidden>
     <h2 id="levelsTitle">Choose a Level</h2>
@@ -645,7 +687,7 @@ body.tutoring .next-board { display: none; }
     <div class="rep-score"><b id="repPct"></b><span id="repOf"></span></div>
     <table class="res-table rep-table"><thead><tr><th>Skill</th><th class="num">Right</th><th class="num">Wrong</th><th class="num">Score</th></tr></thead><tbody id="repSkills"></tbody></table>
     <div class="res-sum rep-facts" id="repFacts"></div>
-    <p class="res-note">Right = right on the first try. Wrong = it took more than one try (on a board, any tap on the taller stack).</p>
+    <p class="res-note" id="repNote">Right = right on the first try. Wrong = it took more than one try (on a board, any tap on the taller stack).</p>
     <div class="actions"><button class="primary" id="repGo" type="button">Continue</button><button class="secondary" id="repPrint" type="button">Print</button></div>
     <p class="copy">© 2026 Just Delve In™. All rights reserved.</p>
   </div>
@@ -1172,13 +1214,14 @@ function showPanel(which) {
   $('#startPanel').hidden = which !== 'start';
   $('#pausePanel').hidden = which !== 'pause';
   $('#levelsPanel').hidden = which !== 'levels';
+  $('#vocabPanel').hidden = which !== 'vocab';
   $('#resultsPanel').hidden = which !== 'results';
   $('#reportPanel').hidden = which !== 'report';
   $('#roundBox').hidden = which !== 'round';
   $('#denomPanel').hidden = which !== 'denom';
   $('#stagePanel').hidden = which !== 'stage';
   $('#tilesPanel').hidden = which !== 'tiles';
-  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', levels: '#lvlList .here, #lvlList .lvl', results: '#resultsBack', report: '#repGo', denom: '#denomGo', stage: '#stageGo', tiles: '#tilesGo' }[which];
+  const focusEl = { welcome: '#startBtn', pause: '#resumeBtn', levels: '#lvlList .here, #lvlList .lvl', vocab: '#vwChoices button, #vwNext:not([hidden]), #vwPlay', results: '#resultsBack', report: '#repGo', denom: '#denomGo', stage: '#stageGo', tiles: '#tilesGo' }[which];
   if (focusEl) setTimeout(() => $(focusEl).focus(), 0);
 }
 // the problems now live in the pop-up, so there is nothing to position on the board
@@ -1323,7 +1366,7 @@ const pctHTML = p => p == null ? '—' : `<span class="pct ${p >= 80 ? 'hi' : p 
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 let resultsFrom = 'pause';
 // ---------- the teacher report: made at the end of each level, from that level's answers ----------
-const SKILLS = [['board', 'Picking the shorter stack'], ['x', 'Finding the top number'], ['add', 'Adding fractions'], ['sub', 'Subtracting fractions']];
+const SKILLS = [['vocab', 'Knowing the words'], ['board', 'Picking the shorter stack'], ['x', 'Finding the top number'], ['add', 'Adding fractions'], ['sub', 'Subtracting fractions']];
 // answers logged before skills were recorded: work the skill out from the question
 const skillOf = r => r.k || (r.q.startsWith('Match') ? 'board' : r.q.includes('+') ? 'add' : r.q.includes('−') ? 'sub' : 'x');
 const L5_BOARDS = 5;   // Level 5 has no next level, so it ends (and reports) after this many boards
@@ -1351,17 +1394,21 @@ let repShown = null, repAfter = null, repFrom = null;
 function showReport(r, after, from) {
   repShown = r; repAfter = after; repFrom = from;
   const total = r.right + r.wrong, pct = total ? Math.round(100 * r.right / total) : null;
-  $('#repTag').textContent = from ? `Level ${r.level}` : `Level ${r.level} complete!`;
-  $('#repSub').textContent = `Level ${r.level}: ${r.name} · ${new Date(r.at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
+  const lvName = r.level ? `Level ${r.level}` : 'Warm-Up';
+  $('#repTag').textContent = from ? lvName : `${lvName} complete!`;
+  $('#repSub').textContent = `${r.level ? `Level ${r.level}: ` : ''}${r.name} · ${new Date(r.at).toLocaleString(undefined, { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`;
   $('#repName').value = r.student || '';
   $('#repPct').innerHTML = pctHTML(pct);
   $('#repOf').textContent = total ? `${r.right} of ${total} right on the first try` : 'No answers to score in this level';
   $('#repSkills').innerHTML = SKILLS.filter(([k]) => r.sk[k]).map(([k, label]) => {
     const [a, b] = r.sk[k];
+    if (k === 'vocab' && r.words) return r.words.map(w => `<tr><td>${esc(w.word)}${w.fast ? ' <span class="flag">⚡</span>' : ''}</td><td class="num r-ok">${w.ok ? 1 : 0}</td><td class="num r-no">${w.ok ? 0 : 1}</td><td class="num">${w.ok ? '✓' : '✗'}</td></tr>`).join('');
     return `<tr><td>${label}</td><td class="num r-ok">${a}</td><td class="num r-no">${b}</td><td class="num">${pctHTML(Math.round(100 * a / (a + b)))}</td></tr>`;
   }).join('') || '<tr><td colspan="4" class="res-empty">No answers yet.</td></tr>';
-  $('#repFacts').innerHTML = `<div><b>${r.boards}</b>boards</div><div><b>${mmss(r.time)}</b>time on level</div>`
-    + `<div><b>${r.avg == null ? '—' : r.avg.toFixed(1) + ' s'}</b>average per typed answer</div><div class="fastn"><b>${r.typed ? r.fast : '—'}</b>flagged fast</div>`;
+  $('#repFacts').innerHTML = `<div><b>${r.boards}</b>${r.level ? 'boards' : 'words'}</div><div><b>${mmss(r.time)}</b>${r.level ? 'time on level' : 'time'}</div>`
+    + `<div><b>${r.avg == null ? '—' : r.avg.toFixed(1) + ' s'}</b>average per ${r.level ? 'typed ' : ''}answer</div><div class="fastn"><b>${r.typed ? r.fast : '—'}</b>flagged fast</div>`;
+  $('#repNote').textContent = r.level ? 'Right = right on the first try. Wrong = it took more than one try (on a board, any tap on the taller stack).'
+    : 'One try per word. ⚡ = answered in under 2 seconds, too fast to have read the question.';
   $('#repGo').textContent = from ? 'Back' : 'Continue';
   showPanel('report');
 }
@@ -1380,10 +1427,148 @@ function renderRepList() {
   $('#repList').innerHTML = REPS.map((r, i) => [r, i]).reverse().map(([r, i]) => {
     const total = r.right + r.wrong, pct = total ? Math.round(100 * r.right / total) : null;
     const d = new Date(r.at).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-    return `<tr><td>${esc(d)}</td><td>${esc(r.student || '—')}</td><td>${r.level}. ${esc(r.name)}</td><td class="num">${pctHTML(pct)}</td><td><button type="button" class="secondary rep-view" data-i="${i}">View</button></td></tr>`;
+    return `<tr><td>${esc(d)}</td><td>${esc(r.student || '—')}</td><td>${r.level ? r.level + '. ' : ''}${esc(r.name)}</td><td class="num">${pctHTML(pct)}</td><td><button type="button" class="secondary rep-view" data-i="${i}">View</button></td></tr>`;
   }).join('') || '<tr><td colspan="5" class="res-empty">No reports yet. A report is made each time a level is finished.</td></tr>';
 }
 $('#repList').addEventListener('click', e => { const b = e.target.closest('.rep-view'); if (b) showReport(REPS[+b.dataset.i], null, resultsFrom); });
+// ---------- vocabulary warm-up: the eight words of the game, in the order the game uses them ----------
+// each word: a picture made from the game's own pieces, one question, four choices, and the meaning shown after the answer
+const VT = '#F6B23C', VB = '#1F63C6', VL = '#56A8F2', VC = ['#5EE0F0', '#FF8AD8'], INK = '#161B27';   // the board's column colors
+const vTxt = (x, y, t, size, fill, w = 800) => `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="central" font-family="Baloo 2, sans-serif" font-weight="${w}" font-size="${size}" fill="${fill}">${t}</text>`;
+// a pack: blocks from the top down, the top `xs` of them gold with an X
+function vPack(x, y, w, bh, d, xs, fill) {
+  let g = '';
+  for (let j = 0; j < d; j++) {
+    const yy = y + j * bh, isX = j < xs;
+    g += `<rect x="${x}" y="${yy}" width="${w}" height="${bh}" fill="${isX ? VT : fill}" stroke="${INK}" stroke-width="2.5"/>`;
+    if (isX) g += `<path d="M${x + w * 0.3} ${yy + bh * 0.25}L${x + w * 0.7} ${yy + bh * 0.75}M${x + w * 0.7} ${yy + bh * 0.25}L${x + w * 0.3} ${yy + bh * 0.75}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
+  }
+  return g + `<rect x="${x}" y="${y}" width="${w}" height="${bh * d}" fill="none" stroke="${INK}" stroke-width="4.5"/>`;   // a heavier outline shows where each pack ends
+}
+// a fraction; hl = 'top' or 'bot' rings that number
+function vFrac(cx, cy, n, d, hl, size = 40) {
+  const gap = size * 0.62, ring = (yy, c) => `<rect x="${cx - size * 0.62}" y="${yy - size * 0.56}" width="${size * 1.24}" height="${size * 1.12}" rx="10" fill="none" stroke="${c}" stroke-width="4"/>`;
+  return (hl === 'top' ? ring(cy - gap, VT) : '') + (hl === 'bot' ? ring(cy + gap, VB) : '')
+    + vTxt(cx, cy - gap, n, size, hl === 'bot' ? '#8A93A6' : '#C77A00') + `<rect x="${cx - size * 0.55}" y="${cy - 2}" width="${size * 1.1}" height="4" rx="2" fill="${INK}"/>`
+    + vTxt(cx, cy + gap, d, size, hl === 'top' ? '#8A93A6' : VB);
+}
+const vSvg = (inner, h = 140) => `<svg viewBox="0 0 300 ${h}" role="img">${inner}</svg>`;
+// a bar cut into d equal parts, the first k shaded
+function vBar(x, y, w, h, d, k, c) {
+  let g = '';
+  for (let j = 0; j < d; j++) g += `<rect x="${x + j * w / d}" y="${y}" width="${w / d}" height="${h}" fill="${j < k ? c : '#FFFFFF'}" stroke="${INK}" stroke-width="2.5"/>`;
+  return g;
+}
+const VOCAB = [
+  { word: 'Numerator', choices: ['Numerator', 'Denominator', 'Factor', 'Product'],
+    q: 'What do we call the circled number?', say: 'This pack has 2 X\'s in 3 blocks. The fraction is 2 thirds. What do we call the circled number, the 2 on top?',
+    pic: () => vSvg(vPack(60, 18, 60, 34, 3, 2, VC[0]) + vTxt(155, 70, '→', 34, '#8A93A6') + vFrac(225, 70, 2, 3, 'top')),
+    def: '<b>Numerator</b>: the top number of a fraction. In Stac-Tions, it counts the X\'s.' },
+  { word: 'Denominator', choices: ['Denominator', 'Numerator', 'Multiple', 'Product'],
+    q: 'What do we call the circled number?', say: 'The same pack: 2 thirds. What do we call the circled number, the 3 on the bottom?',
+    pic: () => vSvg(vPack(60, 18, 60, 34, 3, 2, VC[0]) + vTxt(155, 70, '→', 34, '#8A93A6') + vFrac(225, 70, 2, 3, 'bot')),
+    def: '<b>Denominator</b>: the bottom number of a fraction. It tells how many blocks make one pack.' },
+  { word: 'Factors', choices: ['Factors', 'Products', 'Denominators', 'Multiples'],
+    q: 'In 2 × 3 = 6, what are the circled numbers called?', say: 'In 2 times 3 equals 6, what are the circled numbers, the 2 and the 3, called?',
+    pic: () => vSvg(`<rect x="28" y="40" width="58" height="62" rx="12" fill="none" stroke="${VL}" stroke-width="4"/><rect x="122" y="40" width="58" height="62" rx="12" fill="none" stroke="${VL}" stroke-width="4"/>`
+      + vTxt(57, 72, '2', 48, INK) + vTxt(104, 72, '×', 40, '#8A93A6') + vTxt(151, 72, '3', 48, INK) + vTxt(203, 72, '=', 40, '#8A93A6') + vTxt(250, 72, '6', 48, '#8A93A6')),
+    def: '<b>Factors</b>: the numbers you multiply. On the chart, the Stack number and the Pack number are factors.' },
+  { word: 'Product', choices: ['Product', 'Factor', 'Numerator', 'Fraction'],
+    q: 'In 2 × 3 = 6, what is the circled number called?', say: 'In 2 times 3 equals 6, what is the circled number, the 6, called?',
+    pic: () => vSvg(`<rect x="221" y="40" width="58" height="62" rx="12" fill="none" stroke="${VT}" stroke-width="4"/>`
+      + vTxt(57, 72, '2', 48, '#8A93A6') + vTxt(104, 72, '×', 40, '#8A93A6') + vTxt(151, 72, '3', 48, '#8A93A6') + vTxt(203, 72, '=', 40, '#8A93A6') + vTxt(250, 72, '6', 48, '#C77A00')),
+    def: '<b>Product</b>: the answer when you multiply. On the chart, it is where the row and the column meet.' },
+  { word: 'Multiples', choices: ['Multiples', 'Factors', 'Numerators', 'Fractions'],
+    q: 'Packs of 3 stack up to 3, 6, 9, 12. These numbers are ___ of 3.', say: 'Packs of 3 stack up to 3, 6, 9, and 12. These numbers are what of 3?',
+    pic: () => { let g = ''; for (let k = 0; k < 4; k++) { g += vPack(110, 152 - (k + 1) * 36, 60, 12, 3, 0, VC[0]); g += vTxt(212, 152 - (k + 1) * 36, String(3 * (k + 1)), 24, VB) + `<rect x="176" y="${150 - (k + 1) * 36}" width="16" height="4" fill="${VB}"/>`; } return vSvg(g, 160); },
+    def: '<b>Multiples</b>: the numbers you land on when you skip-count: 3, 6, 9, 12 … are multiples of 3.' },
+  { word: 'Common denominator', choices: ['Common denominator', 'Numerator', 'Factor', 'Simplest form'],
+    q: 'Packs of 2 and packs of 3 both reach 6. For halves and thirds, 6 is a ___.', say: 'Packs of 2 and packs of 3 both stack up to 6. For halves and thirds, 6 is a what?',
+    pic: () => { let g = ''; for (let k = 0; k < 3; k++) g += vPack(80, 130 - (k + 1) * 36, 50, 18, 2, 0, VC[0]); for (let k = 0; k < 2; k++) g += vPack(170, 130 - (k + 1) * 54, 50, 18, 3, 0, VC[1]);
+      return vSvg(g + `<rect x="66" y="16" width="168" height="6" rx="3" fill="${VT}"/>` + vTxt(258, 19, '6', 26, '#C77A00'), 140); },
+    def: '<b>Common denominator</b>: a denominator two fractions can share. Same height = same denominator!' },
+  { word: 'Equivalent fractions', choices: ['Equivalent fractions', 'Common denominators', 'Factors', 'Products'],
+    q: '1/2 and 3/6 cover the same amount. They are ___.', say: 'One half and three sixths cover the same amount. They are what?',
+    pic: () => vSvg(vBar(84, 18, 186, 38, 2, 1, VT) + vBar(84, 84, 186, 38, 6, 3, VT) + vFrac(40, 37, 1, 2, '', 22) + vFrac(40, 103, 3, 6, '', 22), 140),
+    def: '<b>Equivalent fractions</b>: different numbers, the same amount. Multiply the top and bottom by the same number to make one.' },
+  { word: 'Simplest form', choices: ['Simplest form', 'Common denominator', 'Multiple', 'Denominator'],
+    q: 'Divide the top and bottom of 4/6 by 2 to get 2/3. Now 2/3 is in ___.', say: 'Divide the top and bottom of 4 sixths by 2 to get 2 thirds. Now 2 thirds is in what?',
+    pic: () => vSvg(vFrac(70, 70, 4, 6, '') + vTxt(150, 46, '÷ 2', 22, '#8A93A6', 700) + vTxt(150, 70, '→', 34, '#8A93A6') + vTxt(150, 96, '÷ 2', 22, '#8A93A6', 700)
+      + `<rect x="196" y="18" width="68" height="104" rx="14" fill="none" stroke="#2FA66A" stroke-width="4"/>` + vFrac(230, 70, 2, 3, '')),
+    def: '<b>Simplest form</b>: the top and bottom can\'t be divided by the same number any more (other than 1).' }
+];
+const VW_FAST = 2;   // an answer faster than this (seconds) is too quick to have read the question
+let VW = null;
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function startVocab(from) {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  VW = { from, i: 0, res: [], at: Date.now(), t0: 0, hid: 0, hidAt: 0 };
+  $('#vwDone').hidden = true; $('#vwAsk').hidden = false;
+  showPanel('vocab'); vwShow();
+}
+function vwDots() { $('#vwDots').innerHTML = VOCAB.map((v, k) => `<i class="${k < VW.res.length ? (VW.res[k].ok ? 'ok' : 'no') : k === VW.i ? 'now' : ''}"></i>`).join(''); }
+function vwShow() {
+  const v = VOCAB[VW.i];
+  $('#vwTitle').textContent = `Warm-Up · ${VW.i + 1} of ${VOCAB.length}`;
+  $('#vwPic').innerHTML = v.pic();
+  $('#vwQ').textContent = v.q;
+  $('#vwChoices').innerHTML = shuffle(v.choices).map(c => `<button type="button" class="vw-choice">${esc(c)}</button>`).join('');
+  $('#vwDef').hidden = true; $('#vwNext').hidden = true;
+  vwDots();
+  VW.t0 = performance.now(); VW.hid = 0;
+  setTimeout(() => { const b = $('#vwChoices button'); if (b) b.focus(); }, 0);
+}
+// time in another tab or window does not count toward the answer time
+document.addEventListener('visibilitychange', () => {
+  if (!VW || $('#vocabPanel').hidden) return;
+  if (document.hidden) VW.hidAt = performance.now(); else if (VW.hidAt) { VW.hid += performance.now() - VW.hidAt; VW.hidAt = 0; }
+});
+$('#vwChoices').addEventListener('click', e => {
+  const b = e.target.closest('.vw-choice'); if (!b || b.disabled) return;
+  const v = VOCAB[VW.i], ok = b.textContent === v.word, t = (performance.now() - VW.t0 - VW.hid) / 1000;
+  VW.res.push({ word: v.word, ok, pick: b.textContent, t: Math.round(t * 10) / 10, fast: t < VW_FAST });
+  for (const c of $('#vwChoices').querySelectorAll('button')) {
+    c.disabled = true;
+    if (c.textContent === v.word) { c.classList.add('right'); c.textContent = '✓ ' + c.textContent; }
+    else if (c === b) { c.classList.add('wrong'); c.textContent = '✗ ' + c.textContent; }
+  }
+  // the meaning, right away, so the word is learned either way
+  const d = $('#vwDef'); d.innerHTML = (ok ? '' : `The answer is <b>${esc(v.word)}</b>. `) + v.def; d.classList.toggle('no', !ok); d.hidden = false;
+  $('#vwNext').textContent = VW.i + 1 < VOCAB.length ? 'Next' : 'See my score';
+  $('#vwNext').hidden = false; vwDots();
+  setTimeout(() => $('#vwNext').focus(), 0);
+});
+$('#vwNext').addEventListener('click', () => {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  VW.i++;
+  if (VW.i < VOCAB.length) vwShow(); else vwFinish();
+});
+if (!('speechSynthesis' in window)) $('#vwSay').hidden = true;
+$('#vwSay').addEventListener('click', () => {
+  if (!VW) return;
+  speechSynthesis.cancel();
+  const v = VOCAB[VW.i], answered = !$('#vwDef').hidden;
+  const u = new SpeechSynthesisUtterance(answered ? $('#vwDef').textContent : v.say + ' Is it ' + v.choices.slice(0, 3).join(', ') + ', or ' + v.choices[3] + '?');
+  u.rate = 0.85; speechSynthesis.speak(u);
+});
+function vwFinish() {
+  const right = VW.res.filter(r => r.ok).length, n = VW.res.length, pct = Math.round(100 * right / n);
+  const time = VW.res.reduce((a, r) => a + r.t, 0), fast = VW.res.filter(r => r.fast).length;
+  $('#vwTitle').textContent = 'Vocabulary Warm-Up';
+  $('#vwScore').innerHTML = `${pctHTML(pct)}<span>${right} of ${n} words right</span>`;
+  $('#vwRows').innerHTML = VW.res.map(r => `<tr${r.fast ? ' class="fast"' : ''}><td>${esc(r.word)}</td><td>${r.ok ? '<span class="r-ok">✓ Right</span>' : `<span class="r-no">✗ Wrong</span> <small>(chose ${esc(r.pick)})</small>`}</td><td class="num">${r.t.toFixed(1)} s</td><td>${r.fast ? '<span class="flag">⚡<span class="ft"> Fast</span></span>' : ''}</td></tr>`).join('');
+  $('#vwAsk').hidden = true; $('#vwDone').hidden = false;
+  // saved with the level reports (Results, Level Reports)
+  REPS.push({ level: 0, name: 'Vocabulary Warm-Up', student: studentName, start: VW.at, at: Date.now(), time, boards: n,
+    sk: { vocab: [right, n - right] }, right, wrong: n - right, typed: n, avg: time / n, fast, words: VW.res });
+  saveReps();
+  vwDots();
+  setTimeout(() => $('#vwPlay').focus(), 0);
+}
+$('#vwPlay').addEventListener('click', () => { if (G && !G.demo && !G.tut) resumeView(); else start(); });
+$('#vwAgain').addEventListener('click', () => startVocab(VW.from));
+$('#vwBack').addEventListener('click', () => showPanel(VW.from === 'levels' ? 'levels' : VW.from === 'pause' ? 'pause' : 'welcome'));
+$('#vocabBtn').addEventListener('click', () => startVocab('welcome'));
 function resTab(which) {
   ['rep', 'ans'].forEach(t => { const b = $('#tab' + (t === 'rep' ? 'Rep' : 'Ans')); b.classList.toggle('on', t === which); b.setAttribute('aria-selected', t === which); });
   $('#repView').hidden = which !== 'rep'; $('#ansView').hidden = which !== 'ans';
@@ -1483,9 +1668,15 @@ function showLevels(from) {
       <span class="lvl-txt"><b>Level ${n}: ${L.name}</b><small>${L.sub}</small></span>
       <span class="lvl-state">${state}${sc.n ? `<span class="lvl-score">${sc.right}/${sc.n} right · ${sc.pct}%</span>` : ''}</span></button>`;
   }).join('');
+  // the warm-up sits above Level 1, with its last score
+  const lastW = REPS.filter(r => r.level === 0).pop();
+  $('#lvlList').insertAdjacentHTML('afterbegin', `<button type="button" class="lvl${lastW ? ' done' : ''}" data-level="0">
+      <span class="lvl-num">W</span>
+      <span class="lvl-txt"><b>Warm-Up: Vocabulary</b><small>The 8 words of the game</small></span>
+      <span class="lvl-state">${lastW ? `<span class="lvl-score">${lastW.right}/${lastW.right + lastW.wrong} right</span>` : ''}</span></button>`);
   showPanel('levels');
 }
-$('#lvlList').addEventListener('click', e => { const b = e.target.closest('.lvl'); if (b) startLevel(+b.dataset.level); });
+$('#lvlList').addEventListener('click', e => { const b = e.target.closest('.lvl'); if (!b) return; if (b.dataset.level === '0') startVocab('levels'); else startLevel(+b.dataset.level); });
 $('#levelsBack').addEventListener('click', () => showPanel(levelsFrom));
 $('#chooseBtn').addEventListener('click', () => showLevels('welcome'));
 $('#levelsBtn').addEventListener('click', () => showLevels('pause'));
